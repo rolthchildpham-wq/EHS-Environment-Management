@@ -28,6 +28,7 @@ const dictionary={
     "en": "Dashboard",
     "zh": "总览"
   },
+  "Kho vật tư": { "en": "Inventory", "zh": "物资库存" },
   "Nhật ký": {
     "en": "Records",
     "zh": "记录"
