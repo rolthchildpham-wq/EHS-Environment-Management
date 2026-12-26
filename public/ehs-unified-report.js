@@ -85,5 +85,6 @@ function render(){
  $('rptExportAll').onclick=()=>exportWorkbook('');
  root.querySelectorAll('[data-export-group]').forEach(b=>b.addEventListener('click',()=>exportWorkbook(b.dataset.exportGroup)));
 }
+function exportExcel(){exportWorkbook('')}
 export function initUnifiedReport(){const root=$('unifiedReportMount');if(root){root.dataset.ready='true';render()}}
 export function setUnifiedReportRecords(rows){records=Array.isArray(rows)?rows.slice():[];if($('unifiedReportMount')?.dataset.ready==='true')render()}
