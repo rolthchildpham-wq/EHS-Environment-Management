@@ -56,7 +56,7 @@ test('Admin waste types use an Excel-style table instead of pipe-delimited texta
  assert.match(app,/function readCatalogRows\(/);
  assert.match(app,/function renderCatalogRows\(/);
  assert.match(app,/new Set\(next\.map\(x=>x\.code\)\)/);
- assert.match(app,/setDoc\(doc\(db,'settings','waste_weigh_catalog'\)/);
+ assert.match(app,/catalogBatch\.set\(doc\(db,'settings','waste_weigh_catalog'\)/);
 });
 
 test('QR guest weighing stays local until an authorized login explicitly submits it',()=>{
