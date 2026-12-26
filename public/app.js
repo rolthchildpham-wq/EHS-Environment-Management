@@ -251,10 +251,9 @@ async function loadApprovedWasteWeighing(){
  const approved=snap.docs.map(x=>({id:x.id,...x.data()}));
  data.push(...approved.map(x=>({...norm({
   date:x.date,kind:'waste',value:Number(x.net??Math.max(0,Number(x.gross||0)-Number(x.tare||0))),unit:'kg',name:x.name,
-  gross:Number(x.gross||0),tare:Number(x.tare||0),net:Number(x.net??Math.max(0,Number(x.gross||0)-Number(x.tare||0))),count:Number(x.count||0),reviewedBy:x.reviewedBy||'',reviewedAt:x.reviewedAt||null,status:x.status||'approved',
   note:'QR cân rác • '+x.group+' • '+x.count+' lượt • cân '+x.gross+' kg • bao bì '+x.tare+' kg',
   source:'qr-weigh-approved'
- }),code:x.code||x.wasteCode||'',_source:'waste_weigh_batches',_id:x.id})).filter(valid));
+ }),gross:Number(x.gross||0),tare:Number(x.tare||0),net:Number(x.net??Math.max(0,Number(x.gross||0)-Number(x.tare||0))),count:Number(x.count||0),reviewedBy:x.reviewedBy||'',reviewedAt:x.reviewedAt||null,status:x.status||'approved',group:x.group||'',code:x.code||x.wasteCode||'',_source:'waste_weigh_batches',_id:x.id})).filter(valid));
 }
 
 async function reviews(){
