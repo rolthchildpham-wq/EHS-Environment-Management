@@ -248,7 +248,7 @@ service cloud.firestore {
       (request.resource.data.sourceFile == 'Inventory UI' && request.resource.data.kind in ['stock_in','stock_out'] && allowed('inventory_write')) ||
       (request.resource.data.sourceFile == 'QR scan' && request.resource.data.kind == 'stock_out' && allowed('qr_out')) ||
       (request.resource.data.sourceFile == 'Nhập tay' && allowed('manual_entry')) ||
-      (request.resource.data.sourceFile != 'QR scan' && request.resource.data.sourceFile != 'Nhập tay' && allowed('excel_import'))
+      (request.resource.data.sourceFile != 'QR scan' && request.resource.data.sourceFile != 'Nhập tay' && request.resource.data.sourceFile != 'Inventory UI' && allowed('excel_import'))
     )
       && request.resource.data.keys().hasOnly([
         'date','kind','quantity','unit','name','code','spec','worker','note',
