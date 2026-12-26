@@ -24,6 +24,7 @@ service cloud.firestore {
        get(permissionsPath()).data.get(role(), {}).get('reports', true) == true ||
        get(permissionsPath()).data.get(role(), {}).get('compliance', true) == true);
   }
+  function canViewInventory() { return activeMember() && (admin() || !exists(permissionsPath()) || get(permissionsPath()).data.get(role(), {}).get('inventory_view', true) == true); }
   function validRole(r) { return r in ['admin','editor','viewer']; }
   function validKind(k) { return k in ['waste','water_in','water_out','stock_in','stock_out','cost','revenue']; }
   function validEntry(d) {
@@ -214,10 +215,36 @@ service cloud.firestore {
     allow update, delete: if false;
   }
 
+  match /inventory_catalog/{code} {
+    allow read: if canViewInventory();
+    allow create, update: if allowed('inventory_write')
+      && request.resource.data.keys().hasOnly(['code','name','spec','unit','safetyStock','group','category','unitPrice','openingQty','sourceFile','sourceSheet','sourceRow','createdBy','createdAt','updatedBy','updatedAt'])
+      && request.resource.data.keys().hasAll(['code','name','spec','unit','safetyStock','group','category','unitPrice','openingQty','sourceFile','sourceSheet','sourceRow','createdBy','createdAt','updatedBy','updatedAt'])
+      && request.resource.data.code == code
+      && request.resource.data.code is string && request.resource.data.code.size() <= 100
+      && request.resource.data.name is string && request.resource.data.name.size() <= 300
+      && request.resource.data.spec is string && request.resource.data.spec.size() <= 200
+      && request.resource.data.unit is string && request.resource.data.unit.size() <= 50
+      && request.resource.data.safetyStock is number && request.resource.data.safetyStock >= 0
+      && request.resource.data.group is string && request.resource.data.group.size() <= 120
+      && request.resource.data.category in ['green','wwtp']
+      && request.resource.data.unitPrice is number && request.resource.data.unitPrice >= 0
+      && request.resource.data.openingQty is number && request.resource.data.openingQty >= 0
+      && request.resource.data.sourceFile is string && request.resource.data.sourceFile.size() <= 300
+      && request.resource.data.sourceSheet == '编码中心'
+      && request.resource.data.sourceRow is number && request.resource.data.sourceRow >= 1
+      && request.resource.data.createdBy == request.auth.uid
+      && request.resource.data.createdAt == request.time
+      && request.resource.data.updatedBy == request.auth.uid
+      && request.resource.data.updatedAt == request.time;
+    allow delete: if false;
+  }
+
   match /operations/{id} {
     allow read: if canReadEhs();
     allow create: if (
       (request.resource.data.sourceFile == 'QR scan' && request.resource.data.kind == 'stock_in' && allowed('qr_in')) ||
+      (request.resource.data.sourceFile == 'Inventory UI' && request.resource.data.kind in ['stock_in','stock_out'] && allowed('inventory_write')) ||
       (request.resource.data.sourceFile == 'QR scan' && request.resource.data.kind == 'stock_out' && allowed('qr_out')) ||
       (request.resource.data.sourceFile == 'Nhập tay' && allowed('manual_entry')) ||
       (request.resource.data.sourceFile != 'QR scan' && request.resource.data.sourceFile != 'Nhập tay' && allowed('excel_import'))
