@@ -80,7 +80,8 @@ export function parseWorkbook(book,fileName,reportYear){
   }else if(type==='stock_in'){
    matrix.forEach((r,i)=>{
     if(i<3)return;const d=asDay(r[2]),qty=number(r[7]),price=number(r[10]),amount=number(r[11]);
-    add(items,'stock_in',d,qty,{...source,sourceRow:i+1,code:str(r[3]),name:str(r[4]),spec:str(r[5]),unit:str(r[6]),worker:str(r[8]),note:str(r[9]),price,amount:Number.isFinite(amount)?amount:Number.isFinite(price)?price*qty:NaN});
+    if(!d&&str(r[3])&&Number.isFinite(qty)){warnings.push(sheetName+' dòng '+(i+1)+': thiếu ngày nhập kho; dòng này chưa được nhập.');return;}
+     add(items,'stock_in',d,qty,{...source,sourceRow:i+1,code:str(r[3]),name:str(r[4]),spec:str(r[5]),unit:str(r[6]),worker:str(r[8]),note:str(r[9]),price,amount:Number.isFinite(amount)?amount:Number.isFinite(price)?price*qty:NaN});
     if(Number.isFinite(price)&&Number.isFinite(amount)&&Number.isFinite(qty)&&Math.abs(price*qty-amount)>1)warnings.push(sheetName+' dòng '+(i+1)+': đơn giá × số lượng khác thành tiền.');
    });
   }else if(type==='stock_out'){

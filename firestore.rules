@@ -22,7 +22,8 @@ service cloud.firestore {
        get(permissionsPath()).data.get(role(), {}).get('dashboard', true) == true ||
        get(permissionsPath()).data.get(role(), {}).get('journal', true) == true ||
        get(permissionsPath()).data.get(role(), {}).get('reports', true) == true ||
-       get(permissionsPath()).data.get(role(), {}).get('compliance', true) == true);
+       get(permissionsPath()).data.get(role(), {}).get('compliance', true) == true ||
+       get(permissionsPath()).data.get(role(), {}).get('inventory_view', true) == true);
   }
   function validRole(r) { return r in ['admin','editor','viewer']; }
   function validKind(k) { return k in ['waste','water_in','water_out','stock_in','stock_out','cost','revenue']; }
@@ -217,16 +218,22 @@ service cloud.firestore {
   match /operations/{id} {
     allow read: if canReadEhs();
     allow create: if (
-      (request.resource.data.sourceFile == 'QR scan' && request.resource.data.kind == 'stock_in' && allowed('qr_in')) ||
-      (request.resource.data.sourceFile == 'QR scan' && request.resource.data.kind == 'stock_out' && allowed('qr_out')) ||
-      (request.resource.data.sourceFile == 'Nhập tay' && allowed('manual_entry')) ||
-      (request.resource.data.sourceFile != 'QR scan' && request.resource.data.sourceFile != 'Nhập tay' && allowed('excel_import'))
+      request.resource.data.sourceFile == 'QR scan'
+        ? (request.resource.data.kind == 'stock_in' ? allowed('qr_in')
+          : request.resource.data.kind == 'stock_out' ? allowed('qr_out') : false)
+        : request.resource.data.sourceFile == 'Inventory UI'
+          ? (request.resource.data.kind in ['stock_in','stock_out'] && allowed('inventory_write'))
+          : request.resource.data.sourceFile == 'Inventory Catalog'
+            ? (request.resource.data.kind == 'stock_catalog' && allowed('inventory_write'))
+            : request.resource.data.sourceFile == 'Nhập tay'
+              ? allowed('manual_entry')
+              : allowed('excel_import')
     )
       && request.resource.data.keys().hasOnly([
         'date','kind','quantity','unit','name','code','spec','worker','note',
         'price','amount','previous','meter','group','nameZh','sourceSheet',
         'sourceRow','sourceFile','year','importId','createdBy','createdAt',
-        'consumedQuantity','consumedUnit','costGroup','nameVi'
+        'consumedQuantity','consumedUnit','costGroup','nameVi','updatedBy','updatedAt'
       ])
       && request.resource.data.keys().hasAll([
         'date','kind','quantity','unit','name','sourceFile','sourceSheet',
@@ -235,7 +242,7 @@ service cloud.firestore {
       && request.resource.data.date is string
       && request.resource.data.date.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
       && request.resource.data.kind in [
-        'waste','water_in','water_out','stock_in','stock_out','stock_opening',
+        'waste','water_in','water_out','stock_in','stock_out','stock_opening','stock_catalog',
         'water_cost_month','water_cost_reference','water_cost_total','water_cost_rate_reference',
         'green_cost_detail','green_cost_total','monthly_master',
         'waste_finance_month','monthly_reference',
@@ -259,27 +266,47 @@ service cloud.firestore {
       && request.resource.data.createdBy == request.auth.uid
       && request.resource.data.createdAt == request.time;
     // Reimport changed Excel cells in place; source identity remains immutable.
-    allow update: if adminEditAny('operations', id) || (allowed('excel_import')
-      && resource.data.sourceFile != 'Nhập tay'
-      && request.resource.data.sourceFile == resource.data.sourceFile
-      && request.resource.data.sourceSheet == resource.data.sourceSheet
-      && request.resource.data.sourceRow == resource.data.sourceRow
-      && request.resource.data.kind == resource.data.kind
-      && request.resource.data.date == resource.data.date
-      && request.resource.data.createdBy == resource.data.createdBy
-      && request.resource.data.createdAt == resource.data.createdAt
-      && request.resource.data.updatedBy == request.auth.uid
-      && request.resource.data.updatedAt == request.time
-      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
-        'quantity','unit','price','amount','consumedQuantity','consumedUnit',
-        'costGroup','note','nameVi','nameZh','group','spec','worker',
-        'meter','previous','year','importId','updatedBy','updatedAt'
-      ])
-      && request.resource.data.quantity is number
-      && request.resource.data.quantity >= 0
-      && request.resource.data.unit is string
-      && request.resource.data.unit.size() <= 50
-      && request.resource.data.importId is string);
+    allow update: if resource.data.kind == 'stock_catalog'
+      ? (allowed('inventory_write')
+        && request.resource.data.kind == 'stock_catalog'
+        && request.resource.data.sourceFile == 'Inventory Catalog'
+        && request.resource.data.sourceSheet == '编码中心'
+        && request.resource.data.date == '2025-01-01'
+        && request.resource.data.quantity is number && request.resource.data.quantity >= 0
+        && request.resource.data.previous is number && request.resource.data.previous >= 0
+        && request.resource.data.price is number && request.resource.data.price >= 0
+        && request.resource.data.code is string && request.resource.data.code.size() <= 100
+        && request.resource.data.name is string && request.resource.data.name.size() <= 300
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'date','kind','quantity','unit','name','code','spec','previous','price','group',
+          'note','sourceSheet','sourceRow','sourceFile','year','importId',
+          'createdBy','createdAt','updatedBy','updatedAt'
+        ])
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time)
+      : (adminEditAny('operations', id) || (allowed('excel_import')
+        && resource.data.sourceFile != 'Nhập tay'
+        && request.resource.data.sourceFile == resource.data.sourceFile
+        && request.resource.data.sourceSheet == resource.data.sourceSheet
+        && request.resource.data.sourceRow == resource.data.sourceRow
+        && request.resource.data.kind == resource.data.kind
+        && request.resource.data.date == resource.data.date
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'quantity','unit','price','amount','consumedQuantity','consumedUnit',
+          'costGroup','note','nameVi','nameZh','group','spec','worker',
+          'meter','previous','year','importId','updatedBy','updatedAt'
+        ])
+        && request.resource.data.quantity is number
+        && request.resource.data.quantity >= 0
+        && request.resource.data.unit is string
+        && request.resource.data.unit.size() <= 50
+        && request.resource.data.importId is string));
     allow delete: if admin() && deletionBackup('operations', id);
   }
 
@@ -516,7 +543,7 @@ service cloud.firestore {
             : request.resource.data.lastEntryId == resource.data.lastEntryId))
       )
     ) || (
-      allowed('waste_weigh')
+      admin()
       && resource.data.status == 'pending'
       && request.resource.data.status == 'approved'
       && request.resource.data.diff(resource.data).affectedKeys().hasOnly([

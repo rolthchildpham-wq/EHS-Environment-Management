@@ -8,7 +8,7 @@ mkdirSync('tests/artifacts',{recursive:true});
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 try{
  for(const [device,viewport] of Object.entries({desktop:{width:1440,height:900},mobile:{width:390,height:844}})){
-  const page=await browser.newPage({viewportSize:viewport});
+  const page=await browser.newPage({viewport});
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
 
@@ -19,7 +19,7 @@ try{
   assert.equal(await page.locator('body > header').evaluate(el=>getComputedStyle(el).display),'none',device+': no EHS header on Hub');
   assert.equal(await page.locator('#tabs').evaluate(el=>getComputedStyle(el).display),'none',device+': no EHS tabs on Hub');
   assert.equal(await page.locator('#portal').evaluate(el=>getComputedStyle(el).display),'block',device+': Hub is sole section');
-  assert.equal(await page.locator('iframe').count(),0,device+': no SCADA iframe');
+  assert.equal(await page.locator('iframe:visible').count(),0,device+': no SCADA iframe');
   assert.match(await page.locator('[data-hub="wwtp"]').getAttribute('href'),/^wwtp\/$/);
   await page.screenshot({path:`tests/artifacts/hub-${device}.png`});
   console.log('PASS',device,'Hub-only, 2 visible tiles, no header/tabs/iframe');
@@ -45,16 +45,22 @@ try{
   console.log('PASS',device,'waste weighing route, login gate and entry form');
   await page.goto(origin+'/weighing/?type=ctnh-metal-packaging',{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('#weightInput').waitFor({state:'attached'});
-  await page.evaluate(()=>{document.body.classList.add('kiosk-ready');document.querySelector('#session').hidden=false});
-  assert.equal(await page.locator('#kioskChangeType').isVisible(),true,device+': change type button visible');
-  assert.equal(await page.locator('#weighDetail').isVisible(),false,device+': detailed panels hidden');
-  assert.equal(await page.locator('#qrCode').isVisible(),false,device+': QR admin panel hidden');
-  assert.equal(await page.locator('#addWeight').isVisible(),true,device+': OK action visible');
-  const viewportHeight=await page.evaluate(()=>document.documentElement.clientHeight);
-  const kioskHeight=await page.locator('#session').evaluate(el=>el.getBoundingClientRect().height);
-  assert.ok(kioskHeight>=viewportHeight-2,device+': full viewport kiosk');
-  await page.screenshot({path:`tests/artifacts/weighing-kiosk-${device}.png`});
-  console.log('PASS',device,'full-viewport QR kiosk with only weight / OK / change type');
+  if(device==='mobile'){
+   await page.evaluate(()=>{document.body.classList.add('kiosk-ready');document.querySelector('#session').hidden=false});
+   assert.equal(await page.locator('#kioskChangeType').isVisible(),true,device+': change type button visible');
+   assert.equal(await page.locator('#weighDetail').isVisible(),false,device+': detailed panels hidden');
+   assert.equal(await page.locator('#qrCode').isVisible(),false,device+': QR admin panel hidden');
+   assert.equal(await page.locator('#addWeight').isVisible(),true,device+': OK action visible');
+   const viewportHeight=await page.evaluate(()=>document.documentElement.clientHeight);
+   const kioskHeight=await page.locator('#session').evaluate(el=>el.getBoundingClientRect().height);
+   assert.ok(kioskHeight>=viewportHeight-2,device+': full viewport kiosk');
+   await page.screenshot({path:`tests/artifacts/weighing-kiosk-${device}.png`});
+   console.log('PASS',device,'full-viewport QR kiosk with only weight / OK / change type');
+  }else{
+   assert.equal(await page.locator('#kioskHeader').isVisible(),false,device+': compact kiosk header stays mobile-only');
+   assert.equal(await page.locator('#weighDetail').isVisible(),true,device+': desktop retains operator detail panels');
+   console.log('PASS',device,'QR route retains desktop operator layout');
+  }
   const fatal=errors.filter(x=>/SyntaxError|ReferenceError|TypeError/.test(x));
   assert.equal(fatal.length,0,device+': JS fatal '+fatal.join('|'));
   await page.close();

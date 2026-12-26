@@ -9,6 +9,7 @@ import {installI18n,t} from './i18n.js?v=20261226i18n8';
 import {mountDataReset} from './data-reset.js?v=20261112f';
 import {mountBusinessAudit,auditReviewStatus,editJournalSource,deleteJournalSource,voidApprovedWeighing} from './ehs-audit.js?v=20261120edit1';
 import {mountOperations,unmountOperations,loadOperations,invalidateOperationsCache,getOperationalRecords,getAllOperations,renderOperationsReport} from './ehs-operations.js?v=20261116stockqr2';
+import {mountInventory,unmountInventory} from './ehs-inventory.js?v=20261226inventory1';
 import {resolveMember,mountMemberAdmin} from './member-admin.js?v=20261112f';
 import {installAppCheck} from './app-check.js';
 import {initUnifiedReport,setUnifiedReportRecords} from './ehs-unified-report.js?v=20261226report3';
@@ -19,7 +20,7 @@ const el=id=>document.getElementById(id);
 const fmt=v=>Number(v||0).toLocaleString('vi-VN',{maximumFractionDigits:2});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const names={waste:'Rác thải',water_in:'Nước vào',water_out:'Nước ra',stock_in:'Nhập vật tư',stock_out:'Xuất vật tư',cost:'Chi phí',revenue:'Doanh thu'};
-const labels={dashboard:'Tổng quan',records:'Nhật ký',map:'Bản đồ',import:'Nhập liệu & Excel',reports:'Báo cáo',admin:'Quản trị',compliance:'Chỉ số EHS & ISO'};
+const labels={dashboard:'Tổng quan',records:'Nhật ký',inventory:'Kho vật tư',map:'Bản đồ',import:'Nhập liệu & Excel',reports:'Báo cáo',admin:'Quản trị',compliance:'Chỉ số EHS & ISO'};
 let data=[],pending=[],reviewData=[],user=null,role=null,db=null,auth=null,charts={};
 let authPending=true,authRevision=0;
 const notice=s=>el('notice').textContent=s;
@@ -279,12 +280,12 @@ async function reviews(){
 }
 
 installI18n();
-const navIcons={dashboard:'◫',records:'≡',finance:'◈',map:'⌖',import:'↥',reports:'▤',admin:'⚙',compliance:'✧'};
+const navIcons={dashboard:'◫',records:'≡',inventory:'▦',finance:'◈',map:'⌖',import:'↥',reports:'▤',admin:'⚙',compliance:'✧'};
 el('tabs').innerHTML=Object.entries(labels).map(([id,title],i)=>
  '<button data-tab="'+id+'" class="'+(i===0?'active':'')+'"><span class="nav-ico" aria-hidden="true">'+(navIcons[id]||'•')+'</span><span>'+t(title)+'</span></button>'
 ).join('');
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
- if(!may(({dashboard:'dashboard',records:'journal',map:'map',import:'excel_import',reports:'reports',admin:'users_manage',compliance:'compliance'})[b.dataset.tab]))return;
+ if(!may(({dashboard:'dashboard',records:'journal',inventory:'inventory_view',map:'map',import:'excel_import',reports:'reports',admin:'users_manage',compliance:'compliance'})[b.dataset.tab]))return;
  document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab));
  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
 });
@@ -470,6 +471,6 @@ el('logout').onclick=()=>auth&&signOut(auth);
 if(window.EHS_FIREBASE_CONFIG){
  const app=initializeApp(window.EHS_FIREBASE_CONFIG);installAppCheck(app);
  auth=getAuth(app);db=getFirestore(app);
- onAuthStateChanged(auth,async u=>{const revision=++authRevision;user=u;role=null;authPending=!!u;syncEhsHub();el('login').classList.toggle('hide',!!u);el('logout').classList.toggle('hide',!u);if(!u){authPending=false;syncEhsHub();continueQrEntry();await loadEhsPermissions(null,null,null);el('mode').textContent='Chưa đăng nhập';unmountQrStock();mountMemberAdmin(db,null,null);mountBusinessAudit(db,null,null);mountPublicPublisher(db,null,null,()=>[]);mountDataReset(db,null,null,null);unmountOperations();setCostExplorerRecords([]);await configureCostExplorer(null,null);await mountFactoryMap(db,null,null);await mountCompliance(db,null,null,getAllOperations);data=[];reviewData=[];render();return}try{const membership=await resolveMember(db,u);if(revision!==authRevision)return;role=membership?.role||null;await loadEhsPermissions(db,u,role);if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();if(document.documentElement.classList.contains('ehs-hub-mode')){el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');return}mountMemberAdmin(db,u,role);mountBusinessAudit(db,u,role);mountPublicPublisher(db,u,role,()=>({operations:getAllOperations(),costs:getCostReportRows(String(el('publicPublishYear')?.value||new Date().getFullYear()))}));mountDataReset(db,u,role,reload);if(role){mountOperations(db,u,role,reload);try{mountQrStock(db,u,role,getAllOperations,reload)}catch(error){console.error('QR initialization failed',error)}}else{unmountOperations();unmountQrStock();}await mountFactoryMap(db,u,role);await mountCompliance(db,u,role,getAllOperations);el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');if(role){await reload();await configureCostExplorer(db,role);applyRights();}else notice('Chưa được cấp quyền; tạo members/'+u.uid+' trong Firestore Console.')}catch(e){if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();el('hubNotice').textContent='Không xác minh được quyền EHS: '+e.message;notice(e.message)}});
+ onAuthStateChanged(auth,async u=>{const revision=++authRevision;user=u;role=null;authPending=!!u;syncEhsHub();el('login').classList.toggle('hide',!!u);el('logout').classList.toggle('hide',!u);if(!u){authPending=false;syncEhsHub();continueQrEntry();await loadEhsPermissions(null,null,null);el('mode').textContent='Chưa đăng nhập';unmountQrStock();mountMemberAdmin(db,null,null);mountBusinessAudit(db,null,null);mountPublicPublisher(db,null,null,()=>[]);mountDataReset(db,null,null,null);unmountOperations();unmountInventory();setCostExplorerRecords([]);await configureCostExplorer(null,null);await mountFactoryMap(db,null,null);await mountCompliance(db,null,null,getAllOperations);data=[];reviewData=[];render();return}try{const membership=await resolveMember(db,u);if(revision!==authRevision)return;role=membership?.role||null;await loadEhsPermissions(db,u,role);if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();if(document.documentElement.classList.contains('ehs-hub-mode')){el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');return}mountMemberAdmin(db,u,role);mountBusinessAudit(db,u,role);mountPublicPublisher(db,u,role,()=>({operations:getAllOperations(),costs:getCostReportRows(String(el('publicPublishYear')?.value||new Date().getFullYear()))}));mountDataReset(db,u,role,reload);if(role){mountOperations(db,u,role,reload);mountInventory(db,u,role,reload,may('inventory_write'));try{mountQrStock(db,u,role,getAllOperations,reload)}catch(error){console.error('QR initialization failed',error)}}else{unmountOperations();unmountInventory();unmountQrStock();}await mountFactoryMap(db,u,role);await mountCompliance(db,u,role,getAllOperations);el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');if(role){await reload();await configureCostExplorer(db,role);applyRights();}else notice('Chưa được cấp quyền; tạo members/'+u.uid+' trong Firestore Console.')}catch(e){if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();el('hubNotice').textContent='Không xác minh được quyền EHS: '+e.message;notice(e.message)}});
 }else{el('mode').textContent='Chưa cấu hình Firebase';el('login').classList.add('hide');render();notice('Chưa kết nối Firebase Web App. Thêm cấu hình từ Project settings để kích hoạt.')}
 
