@@ -5,6 +5,7 @@ const input=[
  {date:'2026-01-01',kind:'water_in',value:40,unit:'m³',name:'Nước vào'},
  {date:'2026-01-01',kind:'water_out',value:70,unit:'m³',name:'Nước ra'},
  {date:'2026-01-01',kind:'water_cost_month',quantity:100,amount:100,unit:'VND',name:'NaOH',consumedQuantity:5,consumedUnit:'kg',source:'operations-detail'},
+ {date:'2026-01-01',kind:'water_cost_total',quantity:1000,unit:'VND',name:'water_cost_total',source:'operations-detail'},
  {date:'2026-01-01',kind:'cost',value:1000,unit:'VND',name:'water_cost',source:'reconciled'},
  {date:'2026-01-01',kind:'green_cost_detail',quantity:300,amount:300,unit:'VND',name:'Nhân công',consumedQuantity:30,consumedUnit:'giờ',source:'operations-detail'},
  {date:'2026-01-01',kind:'cost',value:300,unit:'VND',name:'green_cost',source:'reconciled'},
