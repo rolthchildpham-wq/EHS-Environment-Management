@@ -185,8 +185,8 @@ async function flushQueue(force=false){
     const count=Number(old?.count||0)+1;
     const nextTare=round(Number(old?.tare||0)+Number(x.tare||0));
     if(existing.exists())tx.update(batchRef,{gross:next,count,tare:nextTare,lastEntryId:entryRef.id,updatedAt:serverTimestamp()});
-    else tx.set(batchRef,{date:x.date,code:x.code,name:x.name,group:x.group,gross:next,count:1,tare:nextTare,lastEntryId:entryRef.id,status:'pending',createdBy:user.uid,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
-    tx.set(entryRef,{batchId:x.batchId,date:x.date,code:x.code,value:x.value,tare:Number(x.tare||0),createdBy:user.uid,createdAt:serverTimestamp()});
+    else tx.set(batchRef,{date:x.date,code:x.code,name:x.name,group:x.group,gross:next,count:1,tare:nextTare,lastEntryId:entryRef.id,status:'pending',createdBy:user.uid,createdByEmail:user.email||'',createdByName:user.displayName||'',createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    tx.set(entryRef,{batchId:x.batchId,date:x.date,code:x.code,value:x.value,tare:Number(x.tare||0),createdBy:user.uid,createdByEmail:user.email||'',createdByName:user.displayName||'',createdAt:serverTimestamp()});
     return {batch:{...(old||{}),gross:next,count,tare:nextTare,status:'pending'}};
    });
    if(x.batchId===batchId()&&result.batch){batch={id:x.batchId,...result.batch};renderTotals()}
@@ -300,11 +300,12 @@ async function loadSummary(){
    if(['rejected','declined','đã từ chối'].includes(key))return {label:'Đã từ chối',className:'rejected'};
    return {label:key?String(value):'Chưa xác định',className:'unknown'};
   };
-  $('summaryRows').innerHTML=rows.map(x=>{
-   const state=statusInfo(x.status),rowClass=state.className==='pending'?'summary-row-pending':state.className==='approved'?'summary-row-approved':'';
-   return '<tr class="'+rowClass+'"><td class="summary-date-cell">'+escape(x.date||'—')+'</td><td>'+escape(x.group||'')+'</td><td>'+escape(x.name||'')+'</td><td class="summary-status-cell"><span class="summary-status-badge summary-status-'+state.className+'">'+state.label+'</span></td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td><td>'+(may('waste_weigh')&&state.className==='pending'?'<button type="button" class="primary" data-summary-approve="'+escape(x.id)+'">Phê duyệt</button>':'—')+'</td><td>'+(role==='admin'?'<button type="button" class="secondary" data-summary-delete="'+escape(x.id)+'">Xóa</button>':'—')+'</td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="12"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>';
-  }).join('')||'<tr><td colspan="10">Không có dữ liệu phù hợp.</td></tr>';
-  document.querySelectorAll('[data-summary-code]').forEach(button=>button.onclick=()=>selectSummaryType(button.dataset.summaryCode));
+  const operatorInfo=x=>{const name=String(x.createdByName||'').trim(),email=String(x.createdByEmail||'').trim(),uid=String(x.createdBy||'').trim();const label=name||email||(uid?'UID '+uid.slice(0,8)+'…':'Chưa có dữ liệu');return {label,full:email||uid||label};};
+   $('summaryRows').innerHTML=rows.map(x=>{
+    const state=statusInfo(x.status),rowClass=state.className==='pending'?'summary-row-pending':state.className==='approved'?'summary-row-approved':'',operator=operatorInfo(x);
+    return '<tr class="'+rowClass+'"><td class="summary-date-cell">'+escape(x.date||'—')+'</td><td>'+escape(x.group||'')+'</td><td>'+escape(x.name||'')+'</td><td class="summary-status-cell"><span class="summary-status-badge summary-status-'+state.className+'">'+state.label+'</span></td><td title="'+escape(operator.full)+'" style="max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+escape(operator.label)+'</td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td><td>'+(may('waste_weigh')&&state.className==='pending'?'<button type="button" class="primary" data-summary-approve="'+escape(x.id)+'">Phê duyệt</button>':'—')+'</td><td>'+(role==='admin'?'<button type="button" class="secondary" data-summary-delete="'+escape(x.id)+'">Xóa</button>':'—')+'</td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="13"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>';
+   }).join('')||'<tr><td colspan="13">Không có dữ liệu phù hợp.</td></tr>';
+   document.querySelectorAll('[data-summary-code]').forEach(button=>button.onclick=()=>selectSummaryType(button.dataset.summaryCode));
   document.querySelectorAll('[data-summary-view]').forEach(button=>button.onclick=()=>viewSummaryEntries(button.dataset.summaryView));
   document.querySelectorAll('[data-summary-delete]').forEach(button=>button.onclick=()=>deleteWeighBatch(button.dataset.summaryDelete));
   document.querySelectorAll('[data-summary-approve]').forEach(button=>button.onclick=async()=>{
