@@ -227,24 +227,31 @@ async function loadSummary(){
   const {start,exclusive}=summaryRange();
   const result=await getDocs(query(collection(db,'waste_weigh_batches'),where('date','>=',start),where('date','<',exclusive)));
   const term=$('summarySearch').value.trim().toLocaleLowerCase('vi');
-  const groups=new Map();
   summaryBatches=[];
   for(const snap of result.docs){
    const x=snap.data();if(Number(x.count||0)<=0)continue;const name=String(x.name||''),group=String(x.group||''),code=String(x.code||'');
    if(term&&!(name+' '+group+' '+code).toLocaleLowerCase('vi').includes(term))continue;
    summaryBatches.push({id:snap.id,...x});
-   const key=group+'|'+code;
-   const row=groups.get(key)||{group,name,code,count:0,gross:0,tare:0};
-   row.count+=Number(x.count)||0;row.gross+=Number(x.gross)||0;row.tare+=Number(x.tare)||0;
-   groups.set(key,row);
   }
-  const rows=summaryBatches.slice().sort((a,b)=>b.date.localeCompare(a.date)||String(a.group).localeCompare(String(b.group),'vi')||String(a.name).localeCompare(String(b.name),'vi'));
-  $('summaryRows').innerHTML=rows.map(x=>'<tr><td class="summary-date-cell">'+escape(x.date)+'</td><td>'+escape(x.group)+'</td><td>'+escape(x.name)+'</td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="9"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>').join('')||'<tr><td colspan="9">Không có dữ liệu phù hợp.</td></tr>';
+  const stamp=value=>value?.toMillis?.()??(Number.isFinite(value?.seconds)?value.seconds*1000:0);
+  const rows=summaryBatches.slice().sort((a,b)=>String(b.date||'').localeCompare(String(a.date||''))||stamp(b.updatedAt)-stamp(a.updatedAt)||stamp(b.createdAt)-stamp(a.createdAt)||String(a.group).localeCompare(String(b.group),'vi')||String(a.name).localeCompare(String(b.name),'vi'));
+  const statusInfo=value=>{
+   const key=String(value||'').trim().toLowerCase();
+   if(['approved','approve','đã duyệt'].includes(key))return {label:'Đã duyệt',className:'approved'};
+   if(['pending','unapproved','chờ duyệt','chưa duyệt'].includes(key))return {label:'Chưa duyệt',className:'pending'};
+   if(['weighing','in_progress','in-progress','draft','đang cân'].includes(key))return {label:'Đang cân',className:'weighing'};
+   if(['rejected','declined','đã từ chối'].includes(key))return {label:'Đã từ chối',className:'rejected'};
+   return {label:key?String(value):'Chưa xác định',className:'unknown'};
+  };
+  $('summaryRows').innerHTML=rows.map(x=>{
+   const state=statusInfo(x.status),rowClass=state.className==='pending'?'summary-row-pending':state.className==='approved'?'summary-row-approved':'';
+   return '<tr class="'+rowClass+'"><td class="summary-date-cell">'+escape(x.date||'—')+'</td><td>'+escape(x.group||'')+'</td><td>'+escape(x.name||'')+'</td><td class="summary-status-cell"><span class="summary-status-badge summary-status-'+state.className+'">'+state.label+'</span></td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="10"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>';
+  }).join('')||'<tr><td colspan="10">Không có dữ liệu phù hợp.</td></tr>';
   document.querySelectorAll('[data-summary-code]').forEach(button=>button.onclick=()=>selectSummaryType(button.dataset.summaryCode));
   document.querySelectorAll('[data-summary-view]').forEach(button=>button.onclick=()=>viewSummaryEntries(button.dataset.summaryView));
   const gross=rows.reduce((a,x)=>a+x.gross,0),tare=rows.reduce((a,x)=>a+x.tare,0);
   $('summaryTotal').textContent='Tổng cân: '+fmt(gross)+' kg · Trừ bao bì: '+fmt(tare)+' kg · Ròng: '+fmt(Math.max(0,round(gross-tare)))+' kg';
-  status.textContent='Đã thống kê '+result.size+' lô trong kỳ; '+rows.length+' loại/nhóm phù hợp. Bao gồm lô chưa duyệt.';
+  status.textContent='Đã thống kê '+result.size+' lô trong kỳ; '+rows.length+' lô phù hợp. Đã hiển thị trạng thái từng lô; dữ liệu mới nhất được xếp trên cùng.';
   if($('summaryTareEditor').hidden===false){const code=$('summaryTareEditor').dataset.code;selectSummaryType(code)}
  }catch(e){status.textContent='Không tải được thống kê: '+e.message;}
  finally{button.disabled=false}
