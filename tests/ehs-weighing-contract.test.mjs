@@ -84,11 +84,11 @@ test('Admin always retains waste weighing access regardless of editor permission
  assert.match(app,/role=String\(member\?\.role\|\|'\'\)\.trim\(\)\.toLowerCase\(\)\|\|null/);
 });
 
-test('Current waste-type figures and pending approvals are separate, ordered panels',()=>{
+test('Current totals, newly entered weigh rows and pending approvals appear in the correct order',()=>{
  const current=page.indexOf('class="current-weigh-summary"');
- const pending=page.indexOf('id="pendingApproval"');
  const entries=page.indexOf('id="entries"');
- assert.ok(current>=0&&pending>current&&entries>pending,'pending approvals must follow current totals and precede entry detail');
+ const pending=page.indexOf('id="pendingApproval"');
+ assert.ok(current>=0&&entries>current&&pending>entries,'new weigh entries must appear after current totals and before pending approvals');
  assert.match(page,/class="pending-approval-panel"/);
  assert.match(page,/\.current-weigh-summary\{[^}]*background:/);
  assert.match(page,/\.pending-approval-panel\{[^}]*border:/);
