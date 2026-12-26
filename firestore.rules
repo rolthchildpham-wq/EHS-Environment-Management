@@ -22,7 +22,8 @@ service cloud.firestore {
        get(permissionsPath()).data.get(role(), {}).get('dashboard', true) == true ||
        get(permissionsPath()).data.get(role(), {}).get('journal', true) == true ||
        get(permissionsPath()).data.get(role(), {}).get('reports', true) == true ||
-       get(permissionsPath()).data.get(role(), {}).get('compliance', true) == true);
+       get(permissionsPath()).data.get(role(), {}).get('compliance', true) == true ||
+       get(permissionsPath()).data.get(role(), {}).get('inventory_view', true) == true);
   }
   function canViewInventory() { return activeMember() && (admin() || !exists(permissionsPath()) || get(permissionsPath()).data.get(role(), {}).get('inventory_view', true) == true); }
   function validRole(r) { return r in ['admin','editor','viewer']; }
