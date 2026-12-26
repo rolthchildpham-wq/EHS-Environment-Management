@@ -298,9 +298,25 @@ if(environmentMode){
 }
 el('hubLogin').onclick=()=>el('login').click();
 el('hubLogout').onclick=()=>el('logout').click();
+let pendingQrEntry=false;
+function continueQrEntry(){
+ if(!pendingQrEntry||authPending)return;
+ pendingQrEntry=false;
+ if(user){location.href='weighing/?kiosk=1';return;}
+ el('qrEntryChoice').hidden=false;
+ el('qrChoiceLogin').focus();
+}
+function closeQrChoice(){el('qrEntryChoice').hidden=true;pendingQrEntry=false}
+el('qrChoiceClose').onclick=closeQrChoice;
+el('qrChoiceGuest').onclick=()=>{pendingQrEntry=false;location.href='weighing/?guest=1'};
+el('qrChoiceLogin').onclick=async()=>{
+ pendingQrEntry=true;el('qrEntryChoice').hidden=true;
+ try{if(!auth)throw new Error('Firebase EHS chưa sẵn sàng');await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,new GoogleAuthProvider());}
+ catch(error){pendingQrEntry=false;el('qrEntryChoice').hidden=false;el('qrChoiceHint').textContent='Đăng nhập chưa thành công: '+error.message+' Bạn có thể thử lại hoặc tiếp tục với Guest.';}
+};
 document.querySelectorAll('[data-hub]').forEach(link=>link.addEventListener('click',event=>{
  const target=link.dataset.hub;
- if(target==='weighing')return; // QR weighing supports guest kiosk; Firebase login is only needed to commit.
+ if(target==='weighing'){event.preventDefault();pendingQrEntry=true;continueQrEntry();return;}
  const allowed=!!user&&!!role&&may('hub_view')&&
    (target==='wwtp'?may('wwtp_view'):
     ['dashboard','journal','reports','map','compliance'].some(key=>may(key)));
@@ -443,6 +459,6 @@ el('logout').onclick=()=>auth&&signOut(auth);
 if(window.EHS_FIREBASE_CONFIG){
  const app=initializeApp(window.EHS_FIREBASE_CONFIG);installAppCheck(app);
  auth=getAuth(app);db=getFirestore(app);
- onAuthStateChanged(auth,async u=>{const revision=++authRevision;user=u;role=null;authPending=!!u;syncEhsHub();el('login').classList.toggle('hide',!!u);el('logout').classList.toggle('hide',!u);if(!u){authPending=false;syncEhsHub();await loadEhsPermissions(null,null,null);el('mode').textContent='Chưa đăng nhập';unmountQrStock();mountMemberAdmin(db,null,null);mountBusinessAudit(db,null,null);mountPublicPublisher(db,null,null,()=>[]);mountDataReset(db,null,null,null);unmountOperations();setCostExplorerRecords([]);await configureCostExplorer(null,null);await mountFactoryMap(db,null,null);await mountCompliance(db,null,null,getAllOperations);data=[];reviewData=[];render();return}try{const membership=await resolveMember(db,u);if(revision!==authRevision)return;role=membership?.role||null;await loadEhsPermissions(db,u,role);if(revision!==authRevision)return;authPending=false;syncEhsHub();if(document.documentElement.classList.contains('ehs-hub-mode')){el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');return}mountMemberAdmin(db,u,role);mountBusinessAudit(db,u,role);mountPublicPublisher(db,u,role,()=>({operations:getAllOperations(),costs:getCostReportRows(String(el('publicPublishYear')?.value||new Date().getFullYear()))}));mountDataReset(db,u,role,reload);if(role){mountOperations(db,u,role,reload);try{mountQrStock(db,u,role,getAllOperations,reload)}catch(error){console.error('QR initialization failed',error)}}else{unmountOperations();unmountQrStock();}await mountFactoryMap(db,u,role);await mountCompliance(db,u,role,getAllOperations);el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');if(role){await reload();await configureCostExplorer(db,role);applyRights();}else notice('Chưa được cấp quyền; tạo members/'+u.uid+' trong Firestore Console.')}catch(e){if(revision!==authRevision)return;authPending=false;syncEhsHub();el('hubNotice').textContent='Không xác minh được quyền EHS: '+e.message;notice(e.message)}});
+ onAuthStateChanged(auth,async u=>{const revision=++authRevision;user=u;role=null;authPending=!!u;syncEhsHub();el('login').classList.toggle('hide',!!u);el('logout').classList.toggle('hide',!u);if(!u){authPending=false;syncEhsHub();continueQrEntry();await loadEhsPermissions(null,null,null);el('mode').textContent='Chưa đăng nhập';unmountQrStock();mountMemberAdmin(db,null,null);mountBusinessAudit(db,null,null);mountPublicPublisher(db,null,null,()=>[]);mountDataReset(db,null,null,null);unmountOperations();setCostExplorerRecords([]);await configureCostExplorer(null,null);await mountFactoryMap(db,null,null);await mountCompliance(db,null,null,getAllOperations);data=[];reviewData=[];render();return}try{const membership=await resolveMember(db,u);if(revision!==authRevision)return;role=membership?.role||null;await loadEhsPermissions(db,u,role);if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();if(document.documentElement.classList.contains('ehs-hub-mode')){el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');return}mountMemberAdmin(db,u,role);mountBusinessAudit(db,u,role);mountPublicPublisher(db,u,role,()=>({operations:getAllOperations(),costs:getCostReportRows(String(el('publicPublishYear')?.value||new Date().getFullYear()))}));mountDataReset(db,u,role,reload);if(role){mountOperations(db,u,role,reload);try{mountQrStock(db,u,role,getAllOperations,reload)}catch(error){console.error('QR initialization failed',error)}}else{unmountOperations();unmountQrStock();}await mountFactoryMap(db,u,role);await mountCompliance(db,u,role,getAllOperations);el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');if(role){await reload();await configureCostExplorer(db,role);applyRights();}else notice('Chưa được cấp quyền; tạo members/'+u.uid+' trong Firestore Console.')}catch(e){if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();el('hubNotice').textContent='Không xác minh được quyền EHS: '+e.message;notice(e.message)}});
 }else{el('mode').textContent='Chưa cấu hình Firebase';el('login').classList.add('hide');render();notice('Chưa kết nối Firebase Web App. Thêm cấu hình từ Project settings để kích hoạt.')}
 
