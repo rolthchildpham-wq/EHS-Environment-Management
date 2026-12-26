@@ -14,7 +14,8 @@ const today=()=>{const dt=new Date();return new Date(dt.getTime()-dt.getTimezone
 let auth,db,user=null,role=null,category='',catalog=DEFAULT,batches=[],entries=[],batch=null,revision=0;
 let summaryBatches=[];
 let currentBatchUnsub=null,currentEntriesUnsub=null,currentWatchId='';
-const kiosk=params.has('type')||params.get('guest')==='1';
+const kiosk=params.has('type')||params.get('guest')==='1'||params.get('kiosk')==='1';
+const guestMode=params.has('type')||params.get('guest')==='1';
 const recentWeights=[];
 function renderKioskHistory(){
  const target=$('kioskHistoryRows');if(!target)return;
@@ -37,7 +38,7 @@ const readGuestQueue=()=>{try{const rows=JSON.parse(sessionStorage.getItem(guest
 function writeQueue(items){localStorage.setItem(storageKey(),JSON.stringify(items))}
 function writeGuestQueue(items){sessionStorage.setItem(guestStorageKey,JSON.stringify(items))}
 const GUEST_NOTICE='Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.';
-function showQueue(){const n=readQueue().length,g=readGuestQueue().length;$('pendingSync').textContent=kiosk&&!isStaff()?GUEST_NOTICE:n?`${n} lượt cân đang chờ lưu vào hệ thống website. Không xóa dữ liệu trình duyệt.`:'';$('guestCommit').hidden=!kiosk||g===0||isStaff()}
+function showQueue(){const n=readQueue().length,g=readGuestQueue().length;$('pendingSync').textContent=kiosk&&!user&&guestMode?GUEST_NOTICE:n?`${n} lượt cân đang chờ lưu vào hệ thống website. Không xóa dữ liệu trình duyệt.`:'';$('guestCommit').hidden=!kiosk||g===0||isStaff()}
 
 const feedback=(msg,error=false)=>{ $('status').textContent=msg;$('status').classList.toggle('warn',error)};
 const toast=(msg,error=false)=>{$('saveMessage').textContent=msg;$('saveMessage').classList.toggle('warn',error)};
@@ -66,7 +67,7 @@ function showQr(){
 }
 function isStaff(){return !!user&&!!role&&(String(role).toLowerCase()==='admin'||may('waste_weigh'))}
 function refreshVisibility(){
- const guestKiosk=kiosk&&!isStaff();
+ const guestKiosk=kiosk&&!user&&guestMode;
  $('staff').hidden=!isStaff();$('session').hidden=!(isStaff()||guestKiosk);$('admin').hidden=role!=='admin';$('pendingApproval').hidden=!may('waste_weigh');$('weighSummary').hidden=!isStaff()||kiosk;
  $('login').hidden=!!user;$('logout').hidden=!user;
  $('account').textContent=user?(user.email+' · '+(role||'chưa cấp quyền')):guestKiosk?'Chế độ khách · Chưa đăng nhập':'Chưa đăng nhập EHS';
@@ -594,7 +595,7 @@ else{
  onAuthStateChanged(auth,async u=>{
   const now=++revision;user=u;role=null;refreshVisibility();
   if(!u){
-   if(kiosk){await loadPublicCatalog();const code=params.get('type')||'',name=params.get('name'),group=params.get('group');category=code||category;if(code&&name&&!catalog.some(x=>x.code===code))catalog=[...catalog,{code,name:name.slice(0,150),group:(group||'').slice(0,60)}];setOptions();refreshVisibility();$('day').value=today();batch=null;entries=[];recentWeights.splice(0,recentWeights.length,...readGuestQueue().slice(-100).reverse().map(x=>({time:x.date+' · Tạm lưu',name:x.name,group:x.group,value:x.value})));renderKioskHistory();renderTotals();showQueue();feedback(GUEST_NOTICE,true);$('weightInput').focus();return;}
+   if(kiosk&&guestMode){await loadPublicCatalog();const code=params.get('type')||'',name=params.get('name'),group=params.get('group');category=code||category;if(code&&name&&!catalog.some(x=>x.code===code))catalog=[...catalog,{code,name:name.slice(0,150),group:(group||'').slice(0,60)}];setOptions();refreshVisibility();$('day').value=today();batch=null;entries=[];recentWeights.splice(0,recentWeights.length,...readGuestQueue().slice(-100).reverse().map(x=>({time:x.date+' · Tạm lưu',name:x.name,group:x.group,value:x.value})));renderKioskHistory();renderTotals();showQueue();feedback(GUEST_NOTICE,true);$('weightInput').focus();return;}
    refreshVisibility();return feedback('Hãy đăng nhập Google bằng tài khoản EHS được cấp quyền.');
   }
   try{
