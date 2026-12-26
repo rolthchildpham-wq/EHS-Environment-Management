@@ -77,6 +77,7 @@ jobs:
           node --test tests/ehs-journal-filters.test.mjs
           node --test tests/ehs-wwtp-hub.test.mjs
           node --test tests/ehs-weighing-contract.test.mjs
+          node --test tests/ehs-i18n.test.mjs
       - name: Publish and verify Firestore Rules before Hosting
         env:
           FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
