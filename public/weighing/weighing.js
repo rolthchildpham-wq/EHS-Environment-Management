@@ -461,6 +461,8 @@ async function saveCatalog(){
 }
 
 $('day').value=today();
+// Render the QR kiosk immediately from the URL; do not wait for Firebase Auth restoration.
+setOptions();
 $('category').onchange=async()=>{category=$('category').value;showQr();await loadCurrent()};
 
 const normalizeType=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
