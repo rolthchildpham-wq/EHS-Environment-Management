@@ -2,7 +2,7 @@ import {installI18n,translateDOM,t} from '../i18n.js?v=20261119waste2';
 import {installAppCheck} from '../app-check.js';
 import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,query,where,orderBy,startAfter,limit,runTransaction,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,query,where,orderBy,startAfter,limit,runTransaction,setDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 import {resolveMember} from '../member-admin.js';
 import {loadEhsPermissions,may} from '../ehs-permissions.js?v=20261119weigh1';
 
@@ -35,7 +35,8 @@ const readQueue=()=>{try{const rows=JSON.parse(localStorage.getItem(storageKey()
 const readGuestQueue=()=>{try{const rows=JSON.parse(sessionStorage.getItem(guestStorageKey)||'[]');return Array.isArray(rows)?rows:[]}catch{return []}};
 function writeQueue(items){localStorage.setItem(storageKey(),JSON.stringify(items))}
 function writeGuestQueue(items){sessionStorage.setItem(guestStorageKey,JSON.stringify(items))}
-function showQueue(){const n=readQueue().length,g=readGuestQueue().length;$('pendingSync').textContent=kiosk&&!isStaff()?(g?`Đang lưu tạm ${g} lượt cân trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.`:'Chưa đăng nhập: dữ liệu cân chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.'):n?`${n} lượt cân đang chờ lưu vào hệ thống website. Không xóa dữ liệu trình duyệt.`:'';$('guestCommit').hidden=!kiosk||g===0||isStaff()}
+const GUEST_NOTICE='Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.';
+function showQueue(){const n=readQueue().length,g=readGuestQueue().length;$('pendingSync').textContent=kiosk&&!isStaff()?GUEST_NOTICE:n?`${n} lượt cân đang chờ lưu vào hệ thống website. Không xóa dữ liệu trình duyệt.`:'';$('guestCommit').hidden=!kiosk||g===0||isStaff()}
 
 const feedback=(msg,error=false)=>{ $('status').textContent=msg;$('status').classList.toggle('warn',error)};
 const toast=(msg,error=false)=>{$('saveMessage').textContent=msg;$('saveMessage').classList.toggle('warn',error)};
@@ -71,6 +72,9 @@ function refreshVisibility(){
  document.body.classList.toggle('kiosk-ready',kiosk&&isStaff());
  $('addWeight').textContent=kiosk?'OK · Lưu tạm':' + Lưu lần cân, tiếp tục nhập';
  $('guestCommit').hidden=!guestKiosk||readGuestQueue().length===0;
+}
+async function loadPublicCatalog(){
+ try{const snap=await getDoc(doc(db,'public_reports','waste_weigh_catalog'));if(!snap.exists()||snap.data().published!==true||!Array.isArray(snap.data().categories))return;const valid=snap.data().categories.filter(c=>c&&/^[a-z0-9-]{2,60}$/.test(c.code)&&typeof c.name==='string'&&c.name.trim()&&typeof c.group==='string');if(valid.length)catalog=valid;}catch(error){console.warn('Không tải được danh mục QR công khai:',error)}
 }
 async function loadCatalog(){
  try{
@@ -453,9 +457,12 @@ async function saveCatalog(){
  if(missing.length&&!confirm('Bạn đang xóa '+missing.length+' mã loại rác cũ. QR đã in với các mã đó có thể không dùng được. Tiếp tục?'))return;
  const button=$('saveCatalog');button.disabled=true;
  try{
-  await setDoc(doc(db,'settings','waste_weigh_catalog'),{categories:next,updatedBy:user.uid,updatedAt:serverTimestamp()});
+  const catalogBatch=writeBatch(db);
+  catalogBatch.set(doc(db,'settings','waste_weigh_catalog'),{categories:next,updatedBy:user.uid,updatedAt:serverTimestamp()});
+  catalogBatch.set(doc(db,'public_reports','waste_weigh_catalog'),{published:true,categories:next,updatedBy:user.uid,updatedAt:serverTimestamp()});
+  await catalogBatch.commit();
   catalog=next;setOptions();await loadCurrent();
-  catalogStatus('Đã lưu '+next.length+' loại rác lên Firebase.');
+  catalogStatus('Đã lưu và công bố '+next.length+' loại rác cho QR khách.');
  }catch(e){catalogStatus('Không lưu được danh mục: '+e.message,true)}
  finally{button.disabled=false}
 }
@@ -512,7 +519,7 @@ else{
  onAuthStateChanged(auth,async u=>{
   const now=++revision;user=u;role=null;refreshVisibility();
   if(!u){
-   if(kiosk){const code=params.get('type')||'',name=params.get('name'),group=params.get('group');category=code||category;if(code&&name&&!catalog.some(x=>x.code===code))catalog=[...catalog,{code,name:name.slice(0,150),group:(group||'').slice(0,60)}];setOptions();refreshVisibility();$('day').value=today();batch=null;entries=[];recentWeights.splice(0,recentWeights.length,...readGuestQueue().slice(-100).reverse().map(x=>({time:x.date+' · Tạm lưu',name:x.name,group:x.group,value:x.value})));renderKioskHistory();renderTotals();showQueue();feedback('Chưa đăng nhập: dữ liệu cân chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.',true);$('weightInput').focus();return;}
+   if(kiosk){await loadPublicCatalog();const code=params.get('type')||'',name=params.get('name'),group=params.get('group');category=code||category;if(code&&name&&!catalog.some(x=>x.code===code))catalog=[...catalog,{code,name:name.slice(0,150),group:(group||'').slice(0,60)}];setOptions();refreshVisibility();$('day').value=today();batch=null;entries=[];recentWeights.splice(0,recentWeights.length,...readGuestQueue().slice(-100).reverse().map(x=>({time:x.date+' · Tạm lưu',name:x.name,group:x.group,value:x.value})));renderKioskHistory();renderTotals();showQueue();feedback(GUEST_NOTICE,true);$('weightInput').focus();return;}
    refreshVisibility();return feedback('Hãy đăng nhập Google bằng tài khoản EHS được cấp quyền.');
   }
   try{
