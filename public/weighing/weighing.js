@@ -93,7 +93,7 @@ async function loadCurrent(){
  batch=snap.exists()?{id,...snap.data()}:null;
  if(!kiosk){
   const rows=await getDocs(query(collection(db,'waste_weigh_entries'),where('batchId','==',id)));
-  entries=rows.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
+  entries=rows.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))||((a.createdAt?.nanoseconds||0)-(b.createdAt?.nanoseconds||0)));
  }else entries=[];
  renderTotals();
 }
@@ -209,7 +209,7 @@ async function viewSummaryEntries(id){
  content.textContent='Đang tải chi tiết các lượt cân…';
  try{
   const result=await getDocs(query(collection(db,'waste_weigh_entries'),where('batchId','==',id),limit(500)));
-  const items=result.docs.map((snap,i)=>({id:snap.id,...snap.data()})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
+  const items=result.docs.map(snap=>({id:snap.id,...snap.data()})).filter(x=>!x.voidedAt).sort((a,b)=>((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))||((a.createdAt?.nanoseconds||0)-(b.createdAt?.nanoseconds||0)));
   content.innerHTML='<div class="summary-detail-heading"><strong>'+escape(row.date)+' · '+escape(row.name)+'</strong><span>'+items.length+' lượt · Tổng '+fmt(row.gross)+' kg</span></div><div class="summary-detail-scroll"><table><thead><tr><th>STT</th><th>Thời gian</th><th>Khối lượng (kg)</th><th>Trừ bì lượt (kg)</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escape(x.createdAt?.toDate?.()?.toLocaleString('vi-VN')||'—')+'</td><td>'+fmt(x.value)+'</td><td>'+fmt(x.tare||0)+'</td></tr>').join('')+'</tbody></table></div>'+(items.length?'':'<p class="muted">Không tìm thấy chi tiết lượt cân cho lô này.</p>');
  }catch(error){content.textContent='Không tải được chi tiết lượt cân: '+error.message}
 }
@@ -224,7 +224,7 @@ async function loadSummary(){
   const groups=new Map();
   summaryBatches=[];
   for(const snap of result.docs){
-   const x=snap.data(),name=String(x.name||''),group=String(x.group||''),code=String(x.code||'');
+   const x=snap.data();if(Number(x.count||0)<=0)continue;const name=String(x.name||''),group=String(x.group||''),code=String(x.code||'');
    if(term&&!(name+' '+group+' '+code).toLocaleLowerCase('vi').includes(term))continue;
    summaryBatches.push({id:snap.id,...x});
    const key=group+'|'+code;
@@ -339,7 +339,7 @@ async function loadPending(nextPage=false){
  clauses.push(limit(100));
  const q=await getDocs(query(collection(db,'waste_weigh_batches'),...clauses));
  pendingCursor=q.docs.length===100?q.docs[q.docs.length-1]:null;
- batches=q.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>b.date.localeCompare(a.date));
+ batches=q.docs.map(x=>({id:x.id,...x.data()})).filter(x=>Number(x.count||0)>0).sort((a,b)=>b.date.localeCompare(a.date));
  $('pending').replaceChildren();
  for(const b of batches){
   const item=document.createElement('div');item.className='row';item.style.padding='10px 0';item.style.borderBottom='1px solid #dce8ec';
