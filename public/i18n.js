@@ -1249,15 +1249,25 @@ for(const [vi,translations] of Object.entries(dictionary)){
  rev.set(vi,vi);rev.set(translations.en,vi);rev.set(translations.zh,vi);
 }
 const convert=(value)=>{
- const key=rev.get(value)||value;
- return active==='vi'?key:(dictionary[key]?.[active]||value);
+ const input=String(value??'');
+ const key=rev.get(input)||input;
+ return active==='vi'?key:(dictionary[key]?.[active]||input);
 };
+const ignoredSelector='.notranslate,[translate="no"],[data-no-translate],script,style,textarea,code,pre';
+const attributeOriginals=new WeakMap();
+const dialogState={installed:false};
+const isIgnored=el=>!!el?.closest?.(ignoredSelector);
 export const getLanguage=()=>active;
-export const t=value=>convert(String(value));
+export const t=value=>convert(value);
+export function markNotranslate(root){
+ if(!root)return root;
+ root.classList?.add('notranslate');
+ root.setAttribute?.('translate','no');
+ return root;
+}
 function textNode(node){
  const str=node.nodeValue;
- if(!str||!str.trim())return;
- if(node.parentElement?.closest('script,style,textarea,code,pre,[data-no-translate]'))return;
+ if(!str||!str.trim()||isIgnored(node.parentElement))return;
  const leading=str.match(/^\s*/)[0],trailing=str.match(/\s*$/)[0],trimmed=str.trim();
  const original=rev.get(trimmed)||originals.get(node)||trimmed;
  originals.set(node,original);
@@ -1266,27 +1276,55 @@ function textNode(node){
  const next=leading+result+trailing;
  if(node.nodeValue!==next)node.nodeValue=next;
 }
+function translateAttributes(root){
+ const selector='[placeholder],[title],[aria-label],[alt]';
+ const nodes=[];
+ if(root.nodeType===1&&root.matches?.(selector))nodes.push(root);
+ root.querySelectorAll?.(selector).forEach(el=>nodes.push(el));
+ for(const el of nodes){
+  if(isIgnored(el))continue;
+  let saved=attributeOriginals.get(el);
+  if(!saved){saved=new Map();attributeOriginals.set(el,saved)}
+  for(const attr of ['placeholder','title','aria-label','alt']){
+   const value=el.getAttribute(attr);
+   if(value===null||value==='')continue;
+   const canonical=rev.get(value)||saved.get(attr)||value;
+   saved.set(attr,canonical);
+   const translated=active==='vi'?canonical:(dictionary[canonical]?.[active]||canonical);
+   if(value!==translated)el.setAttribute(attr,translated);
+  }
+ }
+}
 export function translateDOM(root=document.body){
  if(!root)return;
  if(root.nodeType===3){textNode(root);return}
+ if(root.nodeType===1&&isIgnored(root))return;
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
  let n;while((n=walker.nextNode()))textNode(n);
  if(root.nodeType!==1&&root.nodeType!==9)return;
- const nodes=root.querySelectorAll?.('[placeholder],[title],[aria-label]')||[];
- for(const el of nodes)for(const attr of ['placeholder','title','aria-label']){
-  const text=el.getAttribute(attr);
-  if(!text)continue;const key=rev.get(text);
-  if(key)el.setAttribute(attr,active==='vi'?key:dictionary[key][active]);
- }
+ translateAttributes(root);
 }
 let queued=false;
 function rescan(){
  if(queued)return;queued=true;
  queueMicrotask(()=>{queued=false;translateDOM()});
 }
+function installDialogTranslation(){
+ if(dialogState.installed||typeof window==='undefined')return;
+ dialogState.installed=true;
+ for(const method of ['alert','confirm','prompt']){
+  const native=window[method];
+  if(typeof native!=='function')continue;
+  window[method]=function(message,...rest){
+   const translated=message===undefined?message:convert(String(message));
+   return native.call(window,translated,...rest);
+  };
+ }
+}
 export function setLanguage(lang){
  if(!['vi','en','zh'].includes(lang))return;
- active=lang;localStorage.setItem('ehs-language',lang);
+ active=lang;
+ try{localStorage.setItem('ehs-language',lang)}catch{}
  document.documentElement.lang=lang;
  const chooser=document.getElementById('languageSelect');
  if(chooser)chooser.value=lang;
@@ -1303,10 +1341,12 @@ export async function translateVisibleContent(){
  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);
  let node;const pending=new Set();
  while((node=walker.nextNode())){
-  if(node.parentElement?.closest('script,style,textarea,code,pre,[data-no-translate]'))continue;
+  const parent=node.parentElement;
+  // Never machine-translate database values in tables, option labels, or explicitly protected business data.
+  if(isIgnored(parent)||parent?.closest('table td,table th,option,[data-record-value],[data-business-value]'))continue;
   const raw=(originals.get(node)||node.nodeValue||'').trim();
   if(raw.length<3||raw.length>210||dictionary[raw]||runtimeTranslations.has(active+'|'+raw))continue;
-  if(!/[àáạảãăằắặẳẵâầấậẩẫđèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹ]/i.test(raw))continue;
+  if(!/[àáạảãăằắặẳẵâầấậẩẫđèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũỳýỵỷỹ]/i.test(raw))continue;
   pending.add(raw);
  }
  if(target)target.textContent='Đang dịch '+pending.size+' chuỗi chưa có bản dịch bằng mô hình trên thiết bị...';
@@ -1329,8 +1369,9 @@ export function installI18n(){
  if(selector)selector.onchange=()=>{setLanguage(selector.value);translateVisibleContent().catch(e=>{const status=document.getElementById('pageTranslationStatus');if(status)status.textContent=e.message})};
  const button=document.getElementById('translatePageButton');
  if(button)button.onclick=()=>translateVisibleContent().catch(e=>{const status=document.getElementById('pageTranslationStatus');if(status)status.textContent=e.message});
- const persisted=localStorage.getItem('ehs-language');
+ const persisted=(()=>{try{return localStorage.getItem('ehs-language')}catch{return null}})();
  setLanguage(['vi','en','zh'].includes(persisted)?persisted:'vi');
+ installDialogTranslation();
  const observer=new MutationObserver(rescan);
- observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','alt']});
 }
