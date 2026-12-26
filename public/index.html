@@ -44,8 +44,7 @@ html.ehs-environment-mode #portal{display:none!important}
 .ehs-hub-card:active{transform:translateY(0)}
 .ehs-back-hub{background:#e2f9f8!important;color:#06494e!important;border:1px solid #58b9ba!important;text-decoration:none;border-radius:10px;padding:10px 14px;font-weight:800;min-height:44px;display:inline-flex;align-items:center}
 @media(max-width:1050px){.ehs-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ehs-hub-header{padding:25px}.ehs-hub-card{min-height:235px}.ehs-hub-account{justify-content:flex-start}}@media(max-width:620px){.ehs-hub-grid{grid-template-columns:1fr}}
-/* Public weighing entry must remain visible before Firebase Auth resolves and for signed-out visitors. */
-#hubWasteWeighQr{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:1}
+/* The QR shortcut is shown only after the EHS permission matrix is loaded. */
 </style></head><body><header><a class="ehs-back-hub" href="./" aria-label="Trở về trung tâm hệ thống môi trường">← Hub môi trường</a><div><h1><span class="ehs-brand-mark" aria-hidden="true">✦</span><span class="ehs-brand-name">EHS ENVIRONMENT <span>V3.1</span></span></h1><small>Rác thải · Nước thải · Vật tư · Báo cáo quản trị</small></div><div class="controls" style="margin-bottom:0;align-items:center"><div class="account-meta" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span id="mode">Đang tải...</span><small id="designerCredit" style="font-size:12px;color:#bfe7e5;opacity:1">Thiết kế bởi BacPham</small></div> <button id="login">Đăng nhập Google</button> <button id="logout" class="hide">Đăng xuất</button></div></header><main><section id="portal" class="active">
 <div class="ehs-hub">
   <div class="ehs-hub-header"><div><small>EHS • TOPKEY (VIỆT NAM)</small><h2>TRUNG TÂM HỆ THỐNG MÔI TRƯỜNG</h2><p>Ba lối vào hệ thống • QR cân rác mở công khai • Đăng nhập chỉ khi cần thao tác dữ liệu có phân quyền</p></div>
