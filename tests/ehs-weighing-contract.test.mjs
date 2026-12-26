@@ -237,3 +237,12 @@ test('Any individual saved weighing row can be cancelled without voiding other e
  assert.match(rules,/getAfter\([\s\S]*?lastVoidedEntryId == entryId/);
  assert.match(app,/syncKioskHistoryFromEntries\(\)/);
 });
+
+test('Weighing summary shows the operator beside status and records operator identity on new batches and entries',()=>{
+ assert.match(page,/<th>Trạng thái<\/th><th>Người cân<\/th>/);
+ assert.match(app,/createdByEmail:user\.email\|\|''/);
+ assert.match(app,/createdByName:user\.displayName\|\|''/);
+ assert.match(app,/const operatorInfo=x=>/);
+ assert.match(app,/UID '\+uid\.slice\(0,8\)/);
+ assert.match(app,/colspan="13"/);
+});
