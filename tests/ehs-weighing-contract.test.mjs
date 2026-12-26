@@ -104,7 +104,7 @@ test('Weighing summary displays every batch status, highlights pending rows and 
  assert.match(page,/summary-row-pending/);
  assert.match(app,/stamp\(b\.updatedAt\)-stamp\(a\.updatedAt\)/);
  assert.match(app,/statusInfo\(x\.status\)/);
- assert.match(app,/colspan="12"/);
+ assert.match(app,/colspan="13"/);
 });
 
 test('EHS Hub exposes QR weighing with session-aware guest fallback',()=>{
