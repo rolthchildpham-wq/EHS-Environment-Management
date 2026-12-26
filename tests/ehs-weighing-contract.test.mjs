@@ -118,7 +118,7 @@ test('Guest QR reads only the published public waste catalog and never writes of
 test('Guest notices are fixed at top and bottom and do not change after each weighing',()=>{const notice='Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.';assert.ok(page.includes(notice));assert.match(app,/const GUEST_NOTICE='Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị/);assert.match(app,/feedback\(GUEST_NOTICE,true\)/);assert.match(app,/\$\('pendingSync'\)\.textContent=kiosk&&!isStaff\(\)\?GUEST_NOTICE/);assert.match(page,/body\.qr-entry #kioskNotices\{order:4/);});
 
 test('Hub QR routes through session-aware choice while direct QR remains a real guest kiosk',()=>{
- assert.match(hub,/href="weighing\\/\\?kiosk=1"/);
+ assert.match(hub,/href="weighing\/\?kiosk=1"/);
  assert.match(hub,/id="qrEntryChoice"/);
  assert.match(hub,/id="qrChoiceGuest"/);
  assert.match(app,/params\.get\('guest'\)==='1'/);
