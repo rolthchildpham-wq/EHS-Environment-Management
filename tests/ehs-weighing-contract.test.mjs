@@ -171,6 +171,7 @@ test('Approved QR waste is consolidated inside unified reports while preserving 
  assert.match(hub,/id="unifiedReportMount"/);
  assert.match(ehs,/setUnifiedReportRecords\(\[\.\.\.data,\.\.\.reviewData\]\)/);
  assert.match(report,/source==='qr-weigh-approved'/);
+ assert.match(ehs,/\}\),gross:Number\(x\.gross\|\|0\),tare:Number\(x\.tare\|\|0\),net:Number/);
  assert.match(report,/id="rptPeriod"/);
  assert.match(report,/value="week"/);
  assert.match(report,/id="rptGroup"/);
