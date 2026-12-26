@@ -47,7 +47,7 @@ test('Local queued readings are idempotent and never represented as committed wh
  assert.match(app,/if\(entry\.exists\(\)\)return/);
  assert.match(app,/readQueue\(\)\.filter\(p=>p\.id!==x\.id\)/);
  assert.match(app,/e\?\.code==='resource-exhausted'/);
- assert.match(app,/Chưa thể đồng bộ lên hệ thống website/);
+ assert.match(app,/Chưa lưu được vào Firebase:/);
  assert.match(app,/Hệ thống website tạm thời chưa nhận dữ liệu/);
  assert.match(app,/quotaFailures=Math\.min\(quotaFailures\+1,6\)/);
  assert.doesNotMatch(app,/await loadCurrent\(\);\$\('weightInput'\)\.focus\(\)/);
@@ -72,7 +72,7 @@ test('QR guest weighing stays local until an authorized login explicitly submits
  assert.match(app,/const guestStorageKey='ehs-weigh-guest-draft-v1'/);
  assert.match(app,/sessionStorage\.setItem\(guestStorageKey/);
  assert.match(app,/if\(guestMode\)writeGuestQueue\(\[\.\.\.current,record\]\);else writeQueue/);
- assert.match(app,/if\(guestMode\)\{\$\('saveMessage'\)\.textContent=''/);
+ assert.match(app,/if\(guestMode\)\{toast\('Đã lưu tạm /);
  assert.match(app,/signInWithPopup\(auth,new GoogleAuthProvider\(\)\)/);
  assert.match(app,/const guestDraft=readGuestQueue\(\)/);
  assert.match(app,/loadCatalog\(\).*?const guestDraft/s);
