@@ -22,7 +22,7 @@ html.ehs-environment-mode #portal{display:none!important}
 .ehs-hub-account #hubIdentity{font-size:12px;color:#e5f7f7;max-width:290px;overflow-wrap:anywhere}
 .ehs-hub-account button{background:#fff;color:#0d4c55;border:1px solid #c6eeee;font-size:13px;min-height:44px}
 .ehs-hub-account button[hidden]{display:none!important}
-.ehs-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.ehs-hub-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
 .ehs-hub-card{width:100%;text-align:left;display:flex;flex-direction:column;gap:17px;min-height:290px;border:1px solid #cde0e9;border-radius:20px;padding:clamp(24px,2.4vw,36px);background:#fff;box-shadow:0 15px 39px #153c5112;cursor:pointer;transition:transform .15s,box-shadow .15s;text-decoration:none;color:inherit}
 .ehs-hub-card:hover,.ehs-hub-card:focus-visible{transform:translateY(-3px);box-shadow:0 22px 46px #17485a25;outline:2px solid #0e9da6;outline-offset:1px}
 .ehs-hub-card .hub-icon{font-size:29px;display:inline-grid;place-items:center;width:68px;height:68px;border-radius:18px;background:#e4f6f8;color:#07868e}
@@ -31,13 +31,13 @@ html.ehs-environment-mode #portal{display:none!important}
 .ehs-hub-card .hub-more{margin-top:auto;font-weight:800;color:#087b81;font-size:15px}
 .ehs-hub-card:active{transform:translateY(0)}
 .ehs-back-hub{background:#e2f9f8!important;color:#06494e!important;border:1px solid #58b9ba!important;text-decoration:none;border-radius:10px;padding:10px 14px;font-weight:800;min-height:44px;display:inline-flex;align-items:center}
-@media(max-width:860px){.ehs-hub-grid{grid-template-columns:1fr}.ehs-hub-header{padding:25px}.ehs-hub-card{min-height:235px}.ehs-hub-account{justify-content:flex-start}}
+@media(max-width:1050px){.ehs-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ehs-hub-header{padding:25px}.ehs-hub-card{min-height:235px}.ehs-hub-account{justify-content:flex-start}}@media(max-width:620px){.ehs-hub-grid{grid-template-columns:1fr}}
 </style></head><body><header><a class="ehs-back-hub" href="./" aria-label="Trở về trung tâm hệ thống môi trường">← Hub môi trường</a><div><h1><span class="ehs-brand-mark" aria-hidden="true">✦</span><span class="ehs-brand-name">EHS ENVIRONMENT <span>V3.1</span></span></h1><small>Rác thải · Nước thải · Vật tư · Báo cáo quản trị</small></div><div class="controls" style="margin-bottom:0;align-items:center"><label style="color:white">Ngôn ngữ / Language / 语言<select id="languageSelect" aria-label="Ngôn ngữ"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh">中文</option></select><button id="translatePageButton" type="button" style="padding:5px 8px;font-size:12px" title="Dịch các ghi chú chưa có trong từ điển, ngay trên thiết bị">Dịch nội dung</button><span id="pageTranslationStatus" style="font-size:11px;max-width:300px;color:#cce4e8"></span></label><div class="account-meta" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span id="mode">Đang tải...</span><small id="designerCredit" style="font-size:12px;color:#bfe7e5;opacity:1">Thiết kế bởi BacPham</small></div> <button id="login">Đăng nhập Google</button> <button id="logout" class="hide">Đăng xuất</button></div></header><main><section id="portal" class="active">
 <div class="ehs-hub">
-  <div class="ehs-hub-header"><div><small>EHS • TOPKEY (VIỆT NAM)</small><h2>TRUNG TÂM HỆ THỐNG MÔI TRƯỜNG</h2><p>Hai phân hệ độc lập • Một tài khoản đăng nhập EHS • Phân quyền tập trung</p></div>
+  <div class="ehs-hub-header"><div><small>EHS • TOPKEY (VIỆT NAM)</small><h2>TRUNG TÂM HỆ THỐNG MÔI TRƯỜNG</h2><p>Ba lối vào hệ thống • QR cân rác mở công khai • Đăng nhập chỉ khi cần thao tác dữ liệu có phân quyền</p></div>
     <div class="ehs-hub-account"><span id="hubIdentity">Đang xác minh tài khoản EHS…</span><button type="button" id="hubLogin">Đăng nhập Google</button><button type="button" id="hubLogout" hidden>Đăng xuất</button></div>
   </div>
-  <p id="hubNotice" class="notice" role="status" aria-live="polite">Đang kiểm tra quyền truy cập EHS…</p>
+  <p id="hubNotice" class="notice" role="status" aria-live="polite">QR cân rác có thể mở không cần đăng nhập. Đăng nhập EHS để sử dụng các phân hệ có phân quyền.</p>
   <div id="hubCards" class="ehs-hub-grid">
     <a class="ehs-hub-card" data-hub="wwtp" href="wwtp/"><span class="hub-icon" aria-hidden="true">◉</span><h3>HỆ THỐNG VẬN HÀNH XLNT</h3><p>Hệ thống SCADA/P&amp;ID toàn màn hình: giám sát, mô phỏng bể/bơm, hóa chất, cảnh báo và báo cáo ca 08:00–08:00</p><span class="hub-more">Vào hệ thống XLNT →</span></a>
     <a class="ehs-hub-card" data-hub="environment" href="?app=environment"><span class="hub-icon" aria-hidden="true">▥</span><h3>HỆ THỐNG DỮ LIỆU MÔI TRƯỜNG</h3><p>Nhật ký EHS, bản đồ nhà máy, vật tư, hồ sơ môi trường, thống kê, báo cáo và quản trị dữ liệu</p><span class="hub-more">Vào hệ thống dữ liệu EHS →</span></a>
