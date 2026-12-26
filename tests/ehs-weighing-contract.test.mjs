@@ -223,7 +223,6 @@ test('Any individual saved weighing row can be cancelled without voiding other e
  assert.doesNotMatch(page,/id="cancelSession"/);
  assert.match(page,/id="kioskHistoryRows"/);
  assert.match(page,/<th>Thao tác<\/th>/);
- assert.match(app,/async function cancelSavedEntry\\(entryId,batchIdOverride=null\\)/);
  assert.match(app,/data-summary-cancel=/);
  assert.match(app,/summaryEntryCache\[id\]=items/);
  assert.match(app,/async function cancelSavedEntry\(entryId,batchIdOverride=null\)/);
