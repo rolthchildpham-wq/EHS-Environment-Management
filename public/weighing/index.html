@@ -75,6 +75,19 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 #weighSummary .catalog-grid td{padding:11px 10px;border-right:1px solid #e4edf0;border-bottom:1px solid #dce8ec;font-variant-numeric:tabular-nums}
 #weighSummary .catalog-grid td:first-child{ text-align:left;width:auto;color:#173f50;font-weight:750;white-space:nowrap}
 #weighSummary .summary-date-cell{background:#f5fafb}
+#weighSummary .summary-status-cell{white-space:nowrap;font-weight:750}
+#weighSummary .summary-status-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:999px;font-size:12px;font-weight:800;white-space:nowrap;border:1px solid transparent}
+#weighSummary .summary-status-pending{background:#fff3cf;color:#76510c;border-color:#efd58a}
+#weighSummary .summary-status-approved{background:#e8f6ed;color:#17613b;border-color:#b8dfc7}
+#weighSummary .summary-status-weighing{background:#e8f2ff;color:#24558c;border-color:#c5d9f4}
+#weighSummary .summary-status-rejected{background:#fdebec;color:#963b40;border-color:#efc4c7}
+#weighSummary .summary-status-unknown{background:#eef1f3;color:#4d5d65;border-color:#d8e0e4}
+#weighSummary tr.summary-row-pending>td{background:#fff9e8;border-top:1px solid #f0dda9;border-bottom:1px solid #f0dda9}
+#weighSummary tr.summary-row-pending>td:first-child{border-left:3px solid #d6a63a}
+#weighSummary tr.summary-row-pending .summary-date-cell{background:#fff3cf}
+#weighSummary tr.summary-row-approved>td{background:#fbfdfb}
+#weighSummary tr.summary-entry-detail>td{background:#f4f9fa}
+
 #weighSummary .summary-count-cell{font-weight:850;text-align:center}
 #weighSummary .summary-view-button{min-width:92px;min-height:38px;padding:8px 12px;white-space:nowrap}
 #weighSummary .summary-entry-detail>td{padding:12px 16px;background:#f4f9fa;border:1px solid #cbdfe4}
@@ -127,7 +140,7 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 <div id="pendingApproval" class="pending-approval-panel" hidden><div class="pending-approval-heading"><div><h3>Các lô cân chờ duyệt</h3><p>Danh sách riêng bên dưới số liệu loại rác đang cân. Kiểm tra khối lượng, trừ bì rồi mới phê duyệt.</p></div><span class="pending-status-chip">Chờ duyệt</span></div><div id="pending">Đang tải…</div></div>
 <div style="overflow:auto"><table><thead><tr><th>STT</th><th>Thời gian</th><th>Khối lượng (kg)</th><th>Thao tác</th></tr></thead><tbody id="entries"></tbody></table></div></div>
 </section>
-<section id="weighSummary" hidden><h2>Thống kê khối lượng cân theo ngày / tháng</h2><div class="row"><label>Kỳ thống kê<select id="summaryPeriod"><option value="day">Theo ngày</option><option value="month">Theo tháng</option></select></label><label>Ngày / tháng<input id="summaryDate" type="date"></label><label>Tìm theo tên loại / nhóm<input id="summarySearch" type="search" placeholder="Ví dụ: kim loại, CTNH"></label></div><div class="row" style="margin-top:12px"><button id="summaryLoad" type="button">Tìm và thống kê</button></div><p id="summaryStatus" role="status" class="muted">Nhấn Tìm và thống kê để tải số liệu.</p><div class="catalog-grid"><table><thead><tr><th>Ngày</th><th>Nhóm</th><th>Loại rác</th><th>Số lượt</th><th>Chi tiết lượt</th><th>Tổng cân (kg)</th><th>Trừ bao bì (kg)</th><th>Khối lượng ròng (kg)</th><th>Thao tác</th></tr></thead><tbody id="summaryRows"></tbody></table></div><p><strong id="summaryTotal">Tổng: 0 kg</strong></p>
+<section id="weighSummary" hidden><h2>Thống kê khối lượng cân theo ngày / tháng</h2><div class="row"><label>Kỳ thống kê<select id="summaryPeriod"><option value="day">Theo ngày</option><option value="month">Theo tháng</option></select></label><label>Ngày / tháng<input id="summaryDate" type="date"></label><label>Tìm theo tên loại / nhóm<input id="summarySearch" type="search" placeholder="Ví dụ: kim loại, CTNH"></label></div><div class="row" style="margin-top:12px"><button id="summaryLoad" type="button">Tìm và thống kê</button></div><p id="summaryStatus" role="status" class="muted">Nhấn Tìm và thống kê để tải số liệu.</p><div class="catalog-grid"><table><thead><tr><th>Ngày</th><th>Nhóm</th><th>Loại rác</th><th>Trạng thái</th><th>Số lượt</th><th>Chi tiết lượt</th><th>Tổng cân (kg)</th><th>Trừ bao bì (kg)</th><th>Khối lượng ròng (kg)</th><th>Thao tác</th></tr></thead><tbody id="summaryRows"></tbody></table></div><p><strong id="summaryTotal">Tổng: 0 kg</strong></p>
 <div class="panel" id="summaryTareEditor" hidden style="border:1px solid #b4d1d8;padding:14px;margin-top:12px;border-radius:12px">
 <h3>Bổ sung trừ bì theo loại / ngày</h3>
 <p class="muted" id="summaryTareName">Chọn loại trong bảng thống kê để tải lô cân chưa duyệt.</p>
