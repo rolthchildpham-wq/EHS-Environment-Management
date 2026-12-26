@@ -175,7 +175,7 @@ test('Approved QR waste is consolidated inside unified reports while preserving 
  assert.match(report,/value="week"/);
  assert.match(report,/id="rptGroup"/);
  assert.match(report,/QR đã duyệt/);
- assert.match(report,/function exportExcel/);
+ assert.match(report,/function exportWorkbook/);
  assert.match(ehs,/where\('status','==','approved'\)/);
  assert.match(ehs,/el\('parseExcel'\)\.onclick/);
  assert.match(ehs,/el\('submitEvidence'\)\.onclick/);
@@ -188,13 +188,13 @@ test('Reports render as three compact category cards and approved QR weights sta
  const styles=readFileSync('public/dashboard-v3.css','utf8');
  assert.match(report,/ehs-report-card/);
  assert.match(report,/data-export-group/);
- assert.match(report,/function exportExcel/);
- assert.match(report,/QR cân rác đã duyệt/);
+ assert.match(report,/function exportWorkbook/);
+ assert.match(report,/QR đã duyệt/);
  assert.match(report,/qr-weigh-approved/);
  assert.match(report,/value="week"/);
  assert.match(report,/value="year"/);
  assert.match(styles,/#reports \.ehs-report-card/);
- assert.match(ehs,/ehs-unified-report\.js\?v=20261226report2/);
+ assert.match(ehs,/ehs-unified-report\.js\?v=20261226report3/);
 });
 
 test('Kiosk clearly confirms Firebase save and distinguishes Guest local drafts',()=>{
