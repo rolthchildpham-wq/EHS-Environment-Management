@@ -57,3 +57,12 @@ test('All application modules use one shared i18n module instance',()=>{
  const version='20261226i18n6';
  for(const [file,source] of [['app',app],['weighing',weighing],['cost',cost],['terms',terms]])assert.ok(source.includes(version),file);
 });
+
+test('Hub landing page keeps language controls visible outside the hidden legacy header',()=>{
+ const html=readFileSync('public/index.html','utf8');
+ const hub=html.slice(html.indexOf('<div class="ehs-hub">'),html.indexOf('</section>',html.indexOf('<div class="ehs-hub">')));
+ assert.match(hub,/id="languageSelect"/);
+ assert.match(hub,/id="translatePageButton"/);
+ assert.match(html,/\.ehs-hub-language/);
+ assert.match(html,/html\\.ehs-hub-mode body>header\\{display:none!important\\}/);
+});
