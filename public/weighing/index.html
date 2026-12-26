@@ -113,6 +113,11 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 #pending .pending-batch-card>button{width:100%;min-width:120px}
 @media(max-width:760px){#pending .pending-batch-card{grid-template-columns:1fr}.pending-approval-heading{align-items:flex-start}.current-weigh-summary{padding:13px}}
 @media(max-width:760px){#weighSummary .catalog-grid table{min-width:980px}#weighSummary .catalog-grid td{padding:9px 8px}}
+
+/* All application warnings are high-visibility red and blink until resolved. */
+@keyframes ehsWarningBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 #dc262655}50%{opacity:.38;box-shadow:0 0 0 3px #dc262655}}
+.warn,[role="alert"].warn,.notice.warn{color:#b00020!important;background:#fff0f1!important;border:1px solid #dc2626!important;border-radius:8px;padding:7px 10px;font-weight:800!important;animation:ehsWarningBlink 1s steps(2,end) infinite!important}
+@media(prefers-reduced-motion:reduce){.warn,[role="alert"].warn,.notice.warn{animation:none!important;color:#b00020!important;background:#fff0f1!important}}
 </style>
 <script src="../firebase-config.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head><body>
@@ -127,7 +132,7 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 <section id="session" hidden><div id="kioskHeader"><span id="kioskType">Đang tải loại rác…</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="guestCommit" type="button" hidden>Đăng nhập để lưu vào website</button><button id="kioskChangeType" type="button" class="secondary">Đổi loại</button></div></div><h2 class="advanced-only">2. Nhập khối lượng liên tục</h2>
 <div class="row"><label class="advanced-only">Ngày cân<input type="date" id="day"></label><label>Khối lượng cân (kg)<input type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="Ví dụ: 25.5" id="weightInput"></label></div>
 <div class="row" id="qrTareRow" style="margin-top:8px"><label style="display:flex;align-items:center;gap:8px"><input id="qrHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì cho lượt cân này</label><label id="qrTareField" hidden>Trừ bì của lượt cân (kg, bỏ trống = 0)<input id="qrTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label></div>
-<div class="row" style="margin-top:12px"><button id="addWeight">+ Lưu lần cân, tiếp tục nhập</button><button class="secondary advanced-only" id="refresh">Tải lại số liệu</button></div>
+<div class="row" style="margin-top:12px"><button id="addWeight">+ Lưu lần cân, tiếp tục nhập</button><button class="secondary advanced-only" id="refresh">Kết thúc lượt cân / đổi loại</button></div>
 <div id="kioskNotices"><p id="saveMessage" role="status"></p><p id="pendingSync" role="status">Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.</p></div>
 <div id="kioskHistory" aria-label="Lịch sử lượt cân trên thiết bị"><h3>Lượt cân vừa nhập (thiết bị này)</h3><div class="history-scroll" tabindex="0"><table><thead><tr><th>STT</th><th>Giờ</th><th>Nhóm / Loại rác</th><th>Khối lượng (kg)</th></tr></thead><tbody id="kioskHistoryRows"><tr><td colspan="4">Chưa có lượt cân</td></tr></tbody></table></div></div>
 <div id="weighDetail"><h2>3. Chi tiết và tổng hợp</h2>

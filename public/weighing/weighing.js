@@ -2,7 +2,7 @@ import {installI18n,translateDOM,t} from '../i18n.js?v=20261119waste2';
 import {installAppCheck} from '../app-check.js';
 import {initializeApp,getApps,getApp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import {getFirestore,collection,doc,getDoc,getDocs,query,where,orderBy,startAfter,limit,runTransaction,setDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+import {getFirestore,collection,doc,getDoc,getDocs,query,where,orderBy,startAfter,limit,onSnapshot,runTransaction,setDoc,writeBatch,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 import {resolveMember} from '../member-admin.js';
 import {loadEhsPermissions,may} from '../ehs-permissions.js?v=20261119weigh1';
 
@@ -13,7 +13,8 @@ const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:3});
 const today=()=>{const dt=new Date();return new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 let auth,db,user=null,role=null,category='',catalog=DEFAULT,batches=[],entries=[],batch=null,revision=0;
 let summaryBatches=[];
-const kiosk=params.has('type');
+let currentBatchUnsub=null,currentEntriesUnsub=null,currentWatchId='';
+const kiosk=params.has('type')||params.get('guest')==='1';
 const recentWeights=[];
 function renderKioskHistory(){
  const target=$('kioskHistoryRows');if(!target)return;
@@ -102,13 +103,29 @@ async function loadCurrent(){
  if(!isStaff())return;
  if(!dateOK($('day').value)||!category)return toast('Ngày hoặc loại rác không hợp lệ',true);
  const id=batchId();
+ if(currentWatchId!==id){
+  currentBatchUnsub?.();currentEntriesUnsub?.();
+  currentBatchUnsub=null;currentEntriesUnsub=null;currentWatchId=id;
+ }
  const snap=await getDoc(doc(db,'waste_weigh_batches',id));
+ if(currentWatchId!==id)return;
  batch=snap.exists()?{id,...snap.data()}:null;
  if(!kiosk){
   const rows=await getDocs(query(collection(db,'waste_weigh_entries'),where('batchId','==',id)));
+  if(currentWatchId!==id)return;
   entries=rows.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))||((a.createdAt?.nanoseconds||0)-(b.createdAt?.nanoseconds||0)));
  }else entries=[];
  renderTotals();
+ // Keep the selected date/type live: operators no longer need to press a reload button.
+ if(!currentBatchUnsub)currentBatchUnsub=onSnapshot(doc(db,'waste_weigh_batches',id),live=>{
+  if(currentWatchId!==id)return;
+  batch=live.exists()?{id,...live.data()}:null;renderTotals();
+ },error=>feedback('Không tự cập nhật được lô cân: '+error.message,true));
+ if(!kiosk&&!currentEntriesUnsub)currentEntriesUnsub=onSnapshot(query(collection(db,'waste_weigh_entries'),where('batchId','==',id)),live=>{
+  if(currentWatchId!==id)return;
+  entries=live.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))||((a.createdAt?.nanoseconds||0)-(b.createdAt?.nanoseconds||0)));
+  renderTotals();
+ },error=>feedback('Không tự cập nhật được chi tiết lượt cân: '+error.message,true));
 }
 function renderTotals(){
  const gross=Number(batch?.gross||0);
@@ -503,8 +520,9 @@ $('applyType').onclick=async()=>{
  const tare=raw===''?0:Number(raw);
  if(!Number.isFinite(tare)||tare<0||tare>100000)return toast('Khối lượng trừ bì không hợp lệ.',true);
  $('qrHasTare').checked=$('dialogHasTare').checked;$('qrTare').value=raw;updateQrTareVisibility();
- category=$('dialogCategory').value;$('category').value=category;params.set('type',category);history.replaceState(null,'','?'+params.toString());$('typeDialog').close();showQr();await loadCurrent()};
-$('day').onchange=loadCurrent;$('refresh').onclick=async()=>{await flushQueue(true);await loadCurrent();if(!kiosk)await loadPending()};
+ const previousType=byCategory()?.name||'loại cân hiện tại';const previousCode=category;category=$('dialogCategory').value;$('category').value=category;params.set('type',category);history.replaceState(null,'','?'+params.toString());$('typeDialog').close();showQr();await loadCurrent();if(previousCode!==category)toast('Đã kết thúc lượt cân '+previousType+' và chuyển sang '+(byCategory()?.name||'loại mới')+'.')};
+$('day').onchange=loadCurrent;$('refresh').textContent='Kết thúc lượt cân / đổi loại';
+$('refresh').onclick=async()=>{await flushQueue(true);openTypeDialog()};
 window.addEventListener('online',()=>flushQueue());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushQueue()});
 $('copyUrl').onclick=async()=>{try{await navigator.clipboard.writeText(qrUrl());toast('Đã sao chép liên kết QR.')}catch{toast(qrUrl())}};

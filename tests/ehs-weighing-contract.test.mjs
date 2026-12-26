@@ -14,7 +14,7 @@ test('Approved waste batch totals flow into journal only after approval',()=>{
  assert.match(ehs,/loadApprovedWasteWeighing\(\)/);
  assert.match(ehs,/where\('status','==','approved'\)/);
  assert.match(ehs,/source:\x27qr-weigh-approved\x27/);
- assert.match(hub,/href="weighing\/"/);
+ assert.match(hub,/href="weighing\/\?guest=1"/);
 });
 test('Firestore weighing writes require EHS authorization and lock approved batches',()=>{
  assert.match(rules,/match \/waste_weigh_entries\/\{entryId\}/);
@@ -101,7 +101,7 @@ test('Weighing summary displays every batch status, highlights pending rows and 
 });
 
 test('EHS Hub always exposes QR weighing as a guest-accessible third destination',()=>{
- assert.match(hub,/id="hubWasteWeighQr" data-hub="weighing" href="weighing\/">/);
+ assert.match(hub,/id="hubWasteWeighQr" data-hub="weighing" href="weighing\/\?guest=1">/);
  assert.doesNotMatch(hub,/id="hubWasteWeighQr"[^>]*hidden/);
  assert.match(ehs,/if\(target==='weighing'\)return/);
 });
@@ -112,3 +112,13 @@ test('QR code and type selector render before Firebase authentication resolves',
 
 test('Guest QR reads only the published public waste catalog and never writes official data before authorization',()=>{assert.match(app,/async function loadPublicCatalog\(\)/);assert.match(app,/doc\(db,'public_reports','waste_weigh_catalog'\)/);assert.match(app,/snap\.data\(\)\.published!==true/);assert.match(app,/await loadPublicCatalog\(\)/);assert.match(app,/if\(syncing\|\|!user\|\|!isStaff\(\)/);assert.match(app,/catalogBatch\.set\(doc\(db,'public_reports','waste_weigh_catalog'\)/);assert.match(rules,/year == 'waste_weigh_catalog'/);assert.match(rules,/request\.resource\.data\.categories\.size\(\) <= 100/);});
 test('Guest notices are fixed at top and bottom and do not change after each weighing',()=>{const notice='Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.';assert.ok(page.includes(notice));assert.match(app,/const GUEST_NOTICE='Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị/);assert.match(app,/feedback\(GUEST_NOTICE,true\)/);assert.match(app,/\$\('pendingSync'\)\.textContent=kiosk&&!isStaff\(\)\?GUEST_NOTICE/);assert.match(page,/body\.qr-entry #kioskNotices\{order:4/);});
+
+test('Hub QR opens a real guest kiosk, current readings auto-refresh, and reload becomes end/change type',()=>{
+ assert.match(hub,/href="weighing\/\?guest=1"/);
+ assert.match(app,/params\.get\('guest'\)==='1'/);
+ assert.match(app,/onSnapshot\(doc\(db,'waste_weigh_batches',id\)/);
+ assert.match(app,/onSnapshot\(query\(collection\(db,'waste_weigh_entries'/);
+ assert.match(page,/id="refresh">Kết thúc lượt cân \/ đổi loại/);
+ assert.match(app,/\$\('refresh'\)\.onclick=async\(\)=>\{await flushQueue\(true\);openTypeDialog\(\)\}/);
+ assert.match(page,/@keyframes ehsWarningBlink/);
+});
