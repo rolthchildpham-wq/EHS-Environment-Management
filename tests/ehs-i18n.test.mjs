@@ -37,6 +37,15 @@ test('Business data and technical identifiers can be excluded from translation',
  assert.match(i18n,/table td,table th,option,\[data-record-value\],\[data-business-value\]/);
 });
 
+test('WWTP SCADA translates HTML attributes and confirmation dialogs on language changes',()=>{
+ const wwtp=readFileSync('public/wwtp/index.html','utf8');
+ assert.match(wwtp,/function applyWwtpAttributeTranslations\(\)/);
+ assert.match(wwtp,/\['placeholder','title','aria-label','alt'\]/);
+ assert.match(wwtp,/new MutationObserver\(\(\)=>/);
+ assert.match(wwtp,/function installWwtpDialogTranslations\(\)/);
+ assert.match(wwtp,/WWTP_DIALOG_TRANSLATIONS\[String\(message\)\]/);
+ assert.match(wwtp,/applyWwtpAttributeTranslations\(\);\s*observeWwtpAttributes\(\);\s*installWwtpDialogTranslations\(\);/);
+});
 test('All application modules use one shared i18n module instance',()=>{
  const version='20261226i18n6';
  for(const [file,source] of [['app',app],['weighing',weighing],['cost',cost],['terms',terms]])assert.ok(source.includes(version),file);

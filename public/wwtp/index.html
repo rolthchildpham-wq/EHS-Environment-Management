@@ -3573,8 +3573,73 @@ body.pid-immersive-open{overflow:hidden!important}
       renderAlarmJournal();
       updateDashboardUI();
       if (state.selectedEquipId) renderFaceplate();
+      applyWwtpAttributeTranslations();
+      observeWwtpAttributes();
+      installWwtpDialogTranslations();
     }
 
+    const WWTP_ATTRIBUTE_TRANSLATIONS={
+      'Chưa ghi':{zh:'未记录',en:'Not recorded'},
+      'Chưa đo':{zh:'未测量',en:'Not measured'},
+      'Không có → tính từ bơm/bể':{zh:'无数据 → 根据泵/水池计算',en:'Unavailable → calculated from pump/tank'},
+      'Không có → chỉ báo ước tính qua lọc':{zh:'无数据 → 仅显示过滤估算值',en:'Unavailable → filter estimate only'},
+      '—':{zh:'—',en:'—'},
+      'Chuyển ngôn ngữ / 語言 / Language':{zh:'切换语言 / 語言 / Language',en:'Switch language'},
+      'Thoát toàn màn hình':{zh:'退出全屏',en:'Exit fullscreen'},
+      'Thu nhỏ':{zh:'缩小',en:'Zoom out'},
+      'Vừa màn hình':{zh:'适合屏幕',en:'Fit to screen'},
+      'Phóng to':{zh:'放大',en:'Zoom in'},
+      'Admin DEMO chỉnh P&ID':{zh:'演示管理员编辑 P&ID',en:'Admin DEMO edit P&ID'},
+      'Lưu bố cục demo trong trình duyệt':{zh:'在浏览器中保存演示布局',en:'Save demo layout in browser'},
+      'Điều hướng EHS':{zh:'EHS 导航',en:'EHS navigation'},
+      'Thoát toàn màn hình P&ID':{zh:'退出 P&ID 全屏',en:'Exit P&ID fullscreen'},
+      'Thu nhỏ sơ đồ':{zh:'缩小流程图',en:'Zoom out diagram'},
+      'Xem sơ đồ vừa màn hình':{zh:'流程图适合屏幕',en:'Fit diagram to screen'},
+      'Phóng to sơ đồ':{zh:'放大流程图',en:'Zoom in diagram'},
+      'Toàn màn hình':{zh:'全屏',en:'Fullscreen'},
+      'Chọn tuyến bùn sinh học (mô phỏng)':{zh:'选择生物污泥路线（模拟）',en:'Select biological sludge route (simulation)'},
+      'PM-203 → TK-301 Bể chứa bùn':{zh:'PM-203 → TK-301 污泥池',en:'PM-203 → TK-301 sludge tank'},
+      'PM-203 → TK-202A/B Aerotank • hồi lưu bùn':{zh:'PM-203 → TK-202A/B 曝气池 • 污泥回流',en:'PM-203 → TK-202A/B aeration tank • sludge return'},
+      'Cài đặt thông số vận hành tập trung':{zh:'集中运行参数设置',en:'Central operating parameter settings'},
+      'Đóng':{zh:'关闭',en:'Close'}
+    };
+    function applyWwtpAttributeTranslations(){
+      const attrs=['placeholder','title','aria-label','alt'];
+      document.querySelectorAll('[placeholder],[title],[aria-label],[alt]').forEach(el=>{
+        if(el.closest('[translate="no"],.notranslate'))return;
+        for(const attr of attrs){
+          if(!el.hasAttribute(attr))continue;
+          const key='i18nOriginal'+attr.replace(/(^|-)([a-z])/g,(_,p,c)=>c.toUpperCase());
+          if(!el.dataset[key])el.dataset[key]=el.getAttribute(attr);
+          const original=el.dataset[key];
+          const translated=state.lang==='vi'?original:(WWTP_ATTRIBUTE_TRANSLATIONS[original]?.[state.lang]||original);
+          if(el.getAttribute(attr)!==translated)el.setAttribute(attr,translated);
+        }
+      });
+    }
+    let wwtpAttributeObserver=null,wwtpAttributeQueued=false;
+    function observeWwtpAttributes(){
+      if(wwtpAttributeObserver)return;
+      wwtpAttributeObserver=new MutationObserver(()=>{
+        if(wwtpAttributeQueued)return;
+        wwtpAttributeQueued=true;
+        queueMicrotask(()=>{wwtpAttributeQueued=false;applyWwtpAttributeTranslations();});
+      });
+      wwtpAttributeObserver.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['placeholder','title','aria-label','alt']});
+    }
+    const WWTP_DIALOG_TRANSLATIONS={
+      'Khôi phục toàn bộ sơ đồ gốc? Những thay đổi đã kéo sẽ mất.':{
+        zh:'恢复整个原始流程图？已拖动的更改将丢失。',
+        en:'Restore the entire original diagram? Any dragged changes will be lost.'
+      }
+    };
+    let wwtpDialogWrapped=false;
+    function installWwtpDialogTranslations(){
+      if(wwtpDialogWrapped)return;
+      wwtpDialogWrapped=true;
+      const nativeConfirm=window.confirm.bind(window);
+      window.confirm=message=>nativeConfirm(WWTP_DIALOG_TRANSLATIONS[String(message)]?.[state.lang]||String(message));
+    }
     function toggleLanguage() {
       state.lang = state.lang === 'vi' ? 'zh' : state.lang === 'zh' ? 'en' : 'vi';
       applyLanguage();
