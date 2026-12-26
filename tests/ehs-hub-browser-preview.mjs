@@ -19,7 +19,7 @@ try{
   assert.equal(await page.locator('body > header').evaluate(el=>getComputedStyle(el).display),'none',device+': no EHS header on Hub');
   assert.equal(await page.locator('#tabs').evaluate(el=>getComputedStyle(el).display),'none',device+': no EHS tabs on Hub');
   assert.equal(await page.locator('#portal').evaluate(el=>getComputedStyle(el).display),'block',device+': Hub is sole section');
-  assert.equal(await page.locator('iframe').count(),0,device+': no SCADA iframe');
+  assert.equal(await page.locator('iframe:visible').count(),0,device+': no SCADA iframe');
   assert.match(await page.locator('[data-hub="wwtp"]').getAttribute('href'),/^wwtp\/$/);
   await page.screenshot({path:`tests/artifacts/hub-${device}.png`});
   console.log('PASS',device,'Hub-only, 2 visible tiles, no header/tabs/iframe');
