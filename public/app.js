@@ -299,10 +299,21 @@ if(environmentMode){
 el('hubLogin').onclick=()=>el('login').click();
 el('hubLogout').onclick=()=>el('logout').click();
 let pendingQrEntry=false;
+function isMobileQrEntry(){
+ return window.matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+}
+function weighingEntryPath(){
+ return isMobileQrEntry()?'weighing/?kiosk=1':'weighing/';
+}
 function continueQrEntry(){
  if(!pendingQrEntry||authPending)return;
  pendingQrEntry=false;
- if(user){location.href='weighing/?kiosk=1';return;}
+ const mobile=isMobileQrEntry();
+ el('qrChoiceGuest').hidden=!mobile;
+ el('qrChoiceHint').textContent=mobile
+  ?'Điện thoại: có thể đăng nhập để đồng bộ dữ liệu hoặc tiếp tục Guest.'
+  :'Máy tính: đăng nhập EHS để mở màn hình quản lý, danh sách chờ duyệt và thống kê.';
+ if(user){location.href=weighingEntryPath();return;}
  el('qrEntryChoice').hidden=false;
  el('qrChoiceLogin').focus();
 }
