@@ -246,3 +246,10 @@ test('Weighing summary shows the operator beside status and records operator ide
  assert.match(app,/UID '\+uid\.slice\(0,8\)/);
  assert.match(app,/colspan="13"/);
 });
+
+test('Firestore weighing rules allow optional operator name and email without weakening creator identity checks',()=>{
+ assert.match(rules,/createdByEmail','createdByName','createdAt/);
+ assert.match(rules,/createdByEmail is string/);
+ assert.match(rules,/createdByName is string/);
+ assert.match(rules,/request\.resource\.data\.createdBy == request\.auth\.uid/);
+});
