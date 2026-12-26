@@ -348,9 +348,9 @@ async function loadPending(nextPage=false){
  batches=q.docs.map(x=>({id:x.id,...x.data()})).filter(x=>Number(x.count||0)>0).sort((a,b)=>b.date.localeCompare(a.date));
  $('pending').replaceChildren();
  for(const b of batches){
-  const item=document.createElement('div');item.className='row';item.style.padding='10px 0';item.style.borderBottom='1px solid #dce8ec';
-  const label=document.createElement('div');label.textContent=b.date+' · '+b.name+' · '+fmt(b.gross)+' kg · '+b.count+' lượt · Bao bì '+fmt(b.tare)+' kg';
-  const tareRow=document.createElement('div');tareRow.style.cssText='display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+  const item=document.createElement('div');item.className='pending-batch-card';
+  const label=document.createElement('div');label.className='pending-batch-label';label.textContent=b.date+' · '+b.name+' · '+fmt(b.gross)+' kg · '+b.count+' lượt · Bao bì '+fmt(b.tare)+' kg';
+  const tareRow=document.createElement('div');tareRow.className='pending-tare-row';
   const check=document.createElement('input');check.type='checkbox';check.checked=Number(b.tare||0)>0;check.setAttribute('aria-label','Trừ bao bì cho '+b.name);
   const tareInput=document.createElement('input');tareInput.type='number';tareInput.min='0';tareInput.max=String(b.gross);tareInput.step='0.001';tareInput.value=String(b.tare||0);tareInput.style.cssText='width:110px';
   const save=document.createElement('button');save.type='button';save.textContent='Lưu trừ bì';save.className='secondary';
