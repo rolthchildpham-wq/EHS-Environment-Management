@@ -11,8 +11,9 @@ service cloud.firestore {
   function admin() { return activeMember() && role() == 'admin'; }
   function editor() { return activeMember() && role() in ['admin','editor']; }
   function permissionsPath() { return /databases/$(database)/documents/settings/ehs_permissions; }
+  function adminOnly(action) { return action in ['wwtp_design','map_edit','review_approve','users_manage','permissions_manage','public_publish','data_reset']; }
   function allowed(action) {
-    return admin() || (activeMember() && role() == 'editor' &&
+    return admin() || (activeMember() && role() == 'editor' && !adminOnly(action) &&
       (!exists(permissionsPath()) ||
        get(permissionsPath()).data.get('editor', {}).get(action, true) == true));
   }
