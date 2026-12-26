@@ -184,5 +184,5 @@ test('Reports render as three compact category cards and approved QR weights sta
  assert.match(report,/value="week"/);
  assert.match(report,/value="year"/);
  assert.match(styles,/#reports \.ehs-report-card/);
- assert.match(hub,/ehs-unified-report\.js\?v=20261226report2/);
+ assert.match(ehs,/ehs-unified-report\.js\?v=20261226report2/);
 });
