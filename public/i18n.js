@@ -1332,6 +1332,30 @@ Object.assign(dictionary,{
  "Đăng nhập Google để xem số liệu. Tài khoản phải được quản trị viên cấp quyền trong Firestore collection members.":{en:"Sign in with Google to view data. An administrator must grant access through the Firestore members collection.",zh:"使用 Google 登录以查看数据。管理员必须通过 Firestore 的 members 集合授予权限。"}
 });
 
+// Report labels and operating guidance: curated English and Chinese translations.
+Object.assign(dictionary,{
+ "BÁO CÁO":{en:"REPORT",zh:"报告"},"Báo cáo tổng hợp môi trường":{en:"Environmental Summary Report",zh:"环境汇总报告"},
+ "Ba nhóm báo cáo XLNT, Cây xanh và Rác thải; số liệu được tổng hợp theo đơn vị gốc và không cộng trùng chi phí chi tiết với tổng chính thức.":{en:"Three report groups—Wastewater, Greenery and Waste—with original units preserved and itemized costs not double-counted against official totals.",zh:"三个报告类别：污水处理、绿化和废弃物；保留原始单位，明细费用不与正式总额重复累计。"},
+ "Xuất toàn bộ Excel (4 sheet)":{en:"Export complete Excel (4 sheets)",zh:"导出完整 Excel（4 个工作表）"},"Tất cả nhóm":{en:"All groups",zh:"全部类别"},"Gom theo":{en:"Group by",zh:"分组方式"},
+ "Ngày":{en:"Day",zh:"日"},"Tuần":{en:"Week",zh:"周"},"Tháng":{en:"Month",zh:"月"},"Năm":{en:"Year",zh:"年"},
+ "Khối lượng / lưu lượng":{en:"Quantity / flow",zh:"数量 / 流量"},"Chi phí":{en:"Cost",zh:"费用"},"Doanh thu":{en:"Revenue",zh:"收入"},"Số hạng mục":{en:"Number of items",zh:"项目数"},
+ "dòng dữ liệu trong kỳ đã chọn":{en:"data rows in the selected period",zh:"个所选期间的数据行"},"QR đã duyệt":{en:"Approved QR weighings",zh:"已批准的二维码称重"},
+ "lượt cân":{en:"weighing entries",zh:"次称重"},"Chỉ tính các lô đã duyệt; không tính dữ liệu chờ duyệt.":{en:"Only approved batches are included; pending data is excluded.",zh:"仅统计已批准批次；不包含待审核数据。"},
+ "Kỳ":{en:"Period",zh:"期间"},"Chỉ tiêu":{en:"Indicator",zh:"指标"},"Mã liệu":{en:"Material code",zh:"物料代码"},"Loại / hạng mục":{en:"Type / item",zh:"类别 / 项目"},
+ "Khối lượng":{en:"Quantity",zh:"数量"},"Đơn vị":{en:"Unit",zh:"单位"},"Chi phí (VND)":{en:"Cost (VND)",zh:"费用（越南盾）"},"Doanh thu (VND)":{en:"Revenue (VND)",zh:"收入（越南盾）"},
+ "Xuất Excel":{en:"Export Excel",zh:"导出 Excel"},"Nhóm báo cáo":{en:"Report group",zh:"报告类别"},"Cây xanh":{en:"Greenery",zh:"绿化"},"Rác thải":{en:"Waste",zh:"废弃物"},
+ "Không có dữ liệu trong kỳ đã chọn.":{en:"No data for the selected period.",zh:"所选期间没有数据。"},"Chưa có dữ liệu thuộc nhóm này trong kỳ đã chọn.":{en:"No data for this group in the selected period.",zh:"所选期间此类别暂无数据。"},
+ "Nguồn: nhật ký môi trường, chi tiết chi phí Excel / nhập tay và các lượt cân QR đã duyệt. Dữ liệu chờ duyệt không được tính.":{en:"Sources: environmental logs, Excel/manual cost details and approved QR weighings. Pending data is excluded.",zh:"数据来源：环境日志、Excel/手动费用明细及已批准的二维码称重记录。不统计待审核数据。"},
+ "Nước thải đầu vào":{en:"Wastewater inflow",zh:"污水进水量"},"Nước thải đầu ra":{en:"Wastewater discharge",zh:"污水排放量"},"Khối lượng chất thải":{en:"Waste quantity",zh:"废弃物重量"},"Chi phí chi tiết":{en:"Itemized cost",zh:"明细费用"},
+ "Kỳ báo cáo":{en:"Reporting period",zh:"报告期间"},"Nhóm":{en:"Group",zh:"类别"},"Số dòng dữ liệu":{en:"Number of data rows",zh:"数据行数"},
+ "Ngày cân":{en:"Weighing date",zh:"称重日期"},"Loại chất thải":{en:"Waste type",zh:"废弃物类别"},"Khối lượng gross (kg)":{en:"Gross weight (kg)",zh:"毛重（kg）"},"Bao bì / tare (kg)":{en:"Packaging / tare (kg)",zh:"包装 / 皮重（kg）"},"Khối lượng tịnh (kg)":{en:"Net weight (kg)",zh:"净重（kg）"},"Số lượt cân":{en:"Number of weighings",zh:"称重次数"},"Người duyệt":{en:"Approved by",zh:"审核人"},"Thời điểm duyệt":{en:"Approval time",zh:"审核时间"},"Trạng thái":{en:"Status",zh:"状态"},"Đã duyệt":{en:"Approved",zh:"已批准"},"Không áp dụng":{en:"Not applicable",zh:"不适用"},
+ "Danh mục & quy ước":{en:"Reference & rules",zh:"参考与规则"},"Quy tắc: Không cộng gộp khối lượng khác đơn vị. Chỉ tính QR cân rác có trạng thái Đã duyệt.":{en:"Rule: Do not combine quantities with different units. Include approved waste-weighing QR batches only.",zh:"规则：不同单位的数量不得合并。仅统计已批准的垃圾称重二维码批次。"},
+ "Theo ngày; tuần bắt đầu thứ Hai; tháng; năm":{en:"By day; weeks start on Monday; month; year",zh:"按日；每周从星期一开始；月；年"},"Ưu tiên dòng chi phí chi tiết có số tiền; đối chiếu tổng chính thức":{en:"Prefer itemized cost lines with amounts; reconcile against official totals",zh:"优先采用有金额的费用明细；并与正式总额核对"},
+ "Chi tiết theo hạng mục; mã vật tư nếu đã liên kết":{en:"Itemized by category; include material codes when linked",zh:"按项目明细；如已关联则显示物料代码"},"QR chỉ lấy batch approved; gộp theo mã liệu và tên loại":{en:"QR includes approved batches only; group by material code and type name",zh:"二维码仅统计已批准批次；按物料代码和类别名称汇总"},
+ "Tách chi phí rác công nghiệp, sinh hoạt, nguy hại và doanh thu phế liệu":{en:"Separate industrial, domestic and hazardous waste costs from scrap revenue",zh:"工业、生活及危险废弃物费用与废料收入分开统计"},
+ "Xuất Excel theo cùng bộ lọc trên màn hình":{en:"Export Excel using the same filters as the screen",zh:"导出 Excel 时使用与屏幕相同的筛选条件"}
+});
+
 let active='vi';
 const originals=new WeakMap();
 const runtimeTranslations=new Map();
