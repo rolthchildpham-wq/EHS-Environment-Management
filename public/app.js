@@ -143,6 +143,23 @@ function refreshRecordChoices(){
   sel.value=vals.includes(old)?old:'all';
  }
 }
+function renderQrWasteAnalytics(rows){
+ const qr=rows.filter(x=>x.kind==='waste'&&x.source==='qr-weigh-approved');
+ const daily=new Map(),monthlyRows=new Map();
+ for(const x of qr){
+  const day=x.date,month=x.date.slice(0,7),name=x.name||'Khác',value=Number(x.value||0);
+  const dk=day+'|'+name,mk=month+'|'+name;
+  const d=daily.get(dk)||{date:day,name,kg:0,batches:0};d.kg+=value;d.batches+=1;daily.set(dk,d);
+  const m=monthlyRows.get(mk)||{month,name,kg:0,batches:0};m.kg+=value;m.batches+=1;monthlyRows.set(mk,m);
+ }
+ const dailyList=[...daily.values()].sort((a,b)=>b.date.localeCompare(a.date)||a.name.localeCompare(b.name,'vi'));
+ const monthlyList=[...monthlyRows.values()].sort((a,b)=>b.month.localeCompare(a.month)||a.name.localeCompare(b.name,'vi'));
+ const total=qr.reduce((s,x)=>s+Number(x.value||0),0);
+ if(el('qrWasteTotal'))el('qrWasteTotal').textContent=fmt(total)+' kg';
+ if(el('qrWasteBatchCount'))el('qrWasteBatchCount').textContent=fmt(qr.length)+' lượt cân đã duyệt';
+ if(el('qrWasteDailyRows'))el('qrWasteDailyRows').innerHTML=dailyList.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.name)+'</td><td>'+fmt(x.batches)+'</td><td>'+fmt(x.kg)+'</td></tr>').join('')||'<tr><td colspan="4">Chưa có lượt cân QR đã duyệt trong kỳ.</td></tr>';
+ if(el('qrWasteMonthlyRows'))el('qrWasteMonthlyRows').innerHTML=monthlyList.map(x=>'<tr><td>'+esc(x.month)+'</td><td>'+esc(x.name)+'</td><td>'+fmt(x.batches)+'</td><td>'+fmt(x.kg)+'</td></tr>').join('')||'<tr><td colspan="4">Chưa có lượt cân QR đã duyệt trong kỳ.</td></tr>';
+}
 function render(){
  const year=el('dashboardYear')?.value||'2026';
  for(const id of ['chartYearWaste','chartYearWater','chartYearCategory','chartYearMoney']){
@@ -158,6 +175,7 @@ function render(){
  const top=Object.entries(groups).sort((a,b)=>b[1]-a[1]).slice(0,8);
  chart('categoryChart','doughnut',top.map(x=>x[0]),[{data:top.map(x=>x[1])}]);
  chart('moneyChart','bar',months,[{label:t('Chi phí'),data:monthly(r,'cost'),backgroundColor:'#d18c52'},{label:t('Doanh thu'),data:monthly(r,'revenue'),backgroundColor:'#128e77'}]);
+ renderQrWasteAnalytics(r);
  refreshRecordChoices();
  refreshJournalPeriods();
  const filtered=selectedRecords().sort((a,b)=>b.date.localeCompare(a.date));
