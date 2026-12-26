@@ -456,3 +456,32 @@ body:has(#reports.active) main > .controls{display:none}
 .ehs-permission-panel .controls{display:flex;flex-wrap:wrap;gap:12px;margin-top:14px}
 .ehs-permission-panel .controls button{min-height:44px}
 #ehsRightsStatus{font-size:12px;margin-top:12px}
+
+/* Unified environmental reports: compact report cards with readable, low-noise tables. */
+#reports .ehs-report-shell{display:grid;gap:14px}
+#reports .ehs-report-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 20px;background:#fff;border:1px solid #dce7ec;border-radius:14px}
+#reports .ehs-report-toolbar h2{margin:5px 0;color:#173d50;font-size:21px}
+#reports .ehs-report-toolbar p{margin:0;color:#647987;font-size:12px}
+#reports .ehs-report-eyebrow{font-size:10px;font-weight:850;letter-spacing:.1em;color:#168078}
+#reports .ehs-report-filters{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:12px 14px;background:#fff;border:1px solid #dce7ec;border-radius:12px}
+#reports .ehs-report-filters label{font-size:11px;color:#496273;min-width:140px}
+#reports .ehs-report-filters select,#reports .ehs-report-filters input{height:40px;min-width:140px;padding:7px 10px}
+#reports .ehs-report-cards{display:grid;gap:14px}
+#reports .ehs-report-card{min-width:0;background:#fff;border:1px solid #dce7ec;border-radius:14px;overflow:hidden}
+#reports .ehs-report-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 17px;border-bottom:1px solid #e6edf1;background:#fbfdfe}
+#reports .ehs-report-card-head h3{margin:3px 0;color:#17475a;font-size:17px}
+#reports .ehs-report-card-head p{margin:0;color:#71818d;font-size:11px}
+#reports .ehs-report-card-head button{min-height:38px;padding:8px 12px;white-space:nowrap}
+#reports .ehs-report-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:12px 16px}
+#reports .ehs-report-kpis>div{min-width:0;padding:10px 12px;border:1px solid #e6edf1;border-radius:9px;background:#f7fafb}
+#reports .ehs-report-kpis span{display:block;color:#687e8b;font-size:10px}
+#reports .ehs-report-kpis strong{display:block;margin-top:5px;color:#174e5a;font-size:15px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#reports .ehs-report-table-wrap{width:100%;overflow:auto;max-height:390px}
+#reports .ehs-report-table-wrap table{min-width:780px;font-size:11px}
+#reports .ehs-report-table-wrap th{position:static;background:#edf4f7;color:#345365;white-space:nowrap}
+#reports .ehs-report-table-wrap td{font-variant-numeric:tabular-nums}
+#reports .ehs-report-qr-inline{margin:0 16px 12px;padding:10px 12px;border:1px solid #cfe7dd;border-radius:9px;background:#f1faf5;color:#185c4b;font-size:12px}
+#reports .ehs-report-qr-inline span{display:block;margin-top:3px;color:#668278;font-size:10px}
+#reports .ehs-report-empty{padding:22px;text-align:center;color:#788994}
+#reports .ehs-report-footnote{margin:0;color:#73838e;font-size:10px}
+@media(max-width:650px){#reports .ehs-report-toolbar{align-items:stretch;padding:14px}#reports .ehs-report-toolbar button{width:100%}#reports .ehs-report-filters{flex-wrap:nowrap;overflow-x:auto}#reports .ehs-report-filters label{flex:0 0 145px}#reports .ehs-report-kpis{grid-template-columns:1fr 1fr}#reports .ehs-report-kpis>div:first-child{grid-column:1/-1}#reports .ehs-report-card-head{align-items:flex-start}#reports .ehs-report-card-head button{font-size:11px}}
