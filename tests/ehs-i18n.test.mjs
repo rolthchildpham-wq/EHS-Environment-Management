@@ -51,10 +51,10 @@ test('Public report viewer exposes language switching and translates late-loaded
  const viewer=readFileSync('public/viewer.html','utf8');
  assert.match(viewer,/id="languageSelect"/);
  assert.match(viewer,/installI18n\(\)/);
- assert.match(viewer,/i18n\.js\?v=20261226i18n7/);
+ assert.match(viewer,/i18n\.js\?v=20261226i18n8/);
 });
 test('All application modules use one shared i18n module instance',()=>{
- const version='20261226i18n7';
+ const version='20261226i18n8';
  for(const [file,source] of [['app',app],['weighing',weighing],['cost',cost],['terms',terms]])assert.ok(source.includes(version),file);
 });
 
@@ -73,5 +73,5 @@ test('Hub descriptions, notes and guidance have curated English and Chinese tran
  assert.match(i18n,/Hệ thống SCADA\/P&ID toàn màn hình[\s\S]*?zh:/);
 });
 test('All entry points use the refreshed shared translation dictionary cache key',()=>{
- for(const file of ['public/app.js','public/weighing/weighing.js','public/ehs-cost-detail.js','public/source-terms.js','public/viewer.html']) assert.ok(readFileSync(file,'utf8').includes('20261226i18n7'),file);
+ for(const file of ['public/app.js','public/weighing/weighing.js','public/ehs-cost-detail.js','public/source-terms.js','public/viewer.html']) assert.ok(readFileSync(file,'utf8').includes('20261226i18n8'),file);
 });
