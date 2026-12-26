@@ -14,7 +14,11 @@ test('Approved waste batch totals flow into journal only after approval',()=>{
  assert.match(ehs,/loadApprovedWasteWeighing\(\)/);
  assert.match(ehs,/where\('status','==','approved'\)/);
  assert.match(ehs,/source:\x27qr-weigh-approved\x27/);
- assert.match(hub,/href="weighing\/\?guest=1"/);
+ assert.match(hub,/href="weighing\/\?kiosk=1"/);
+ assert.match(hub,/id="qrEntryChoice"/);
+ assert.match(ehs,/function continueQrEntry\(\)/);
+ assert.match(ehs,/location\.href='weighing\/\?kiosk=1'/);
+ assert.match(ehs,/location\.href='weighing\/\?guest=1'/);
 });
 test('Firestore weighing writes require EHS authorization and lock approved batches',()=>{
  assert.match(rules,/match \/waste_weigh_entries\/\{entryId\}/);
@@ -30,7 +34,7 @@ test('QR entry is a minimal full-viewport kiosk and resets after each OK',()=>{
  for(const id of ['kioskHeader','kioskType','kioskChangeType','pendingSync','weighDetail'])assert.ok(page.includes('id="'+id+'"'),id);
  assert.match(page,/body\.qr-entry #session\{min-height:100dvh/);
  assert.match(page,/body\.qr-entry #weighDetail,body\.qr-entry \.advanced-only\{display:none!important\}/);
- assert.match(app,/const kiosk=params\.has\('type'\)/);
+ assert.match(app,/const kiosk=params\.has\('type'\).*params\.get\('kiosk'\)==='1'/);
  assert.match(app,/\$\('addWeight'\)\.textContent=kiosk\?'OK · Lưu tạm'/);
  assert.match(app,/\$\('weightInput'\)\.value=''/);
  assert.match(app,/void flushQueue\(\)/);
