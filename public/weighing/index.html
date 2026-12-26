@@ -16,7 +16,7 @@ label:has(>input[type=checkbox]){display:inline-flex;align-items:center;justify-
 #pending button{width:auto;min-width:110px}
 #pending input[type=number]{width:110px;min-width:85px}
 [hidden]{display:none!important}input,select,textarea,button{font:inherit;border-radius:10px;padding:12px;border:1px solid #b4d1d8;min-height:46px;width:100%;max-width:100%;min-width:0}
-button{background:#087e80;color:#fff;border:0;font-weight:750;cursor:pointer}button.secondary{background:#dcebf0;color:#154559}button:disabled{opacity:.45;cursor:not-allowed}
+button{background:#087e80;color:#fff;border:0;font-weight:750;cursor:pointer}button.danger{background:#b42332;color:#fff}button.danger:active{background:#8f1b27}button.secondary{background:#dcebf0;color:#154559}button:disabled{opacity:.45;cursor:not-allowed}
 strong.total{font-size:27px;color:#075e61}.muted{color:#5d7883}.warn{color:#984c00}
 #weightInput{font-size:30px;font-weight:850;text-align:center}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px;border-bottom:1px solid #e0ebef}th{font-size:13px;color:#526e79}
@@ -65,7 +65,29 @@ body.qr-entry #weightInput{flex-shrink:0}
 body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessage,body.qr-entry #pendingSync{flex-shrink:0}
 @media(max-height:620px){body.qr-entry #weightInput{height:76px;font-size:44px}body.qr-entry #addWeight{min-height:54px;font-size:24px}body.qr-entry #session{gap:6px;padding:10px 16px}}
 @media(max-width:640px){#kioskHistory th,#kioskHistory td{padding:8px 5px;font-size:13px}}
-@media(max-width:640px){body.qr-entry #session{padding:24px 18px}body.qr-entry #kioskHeader{gap:9px}}
+@media(max-width:640px){
+ body.qr-entry{background:#f3f7f8}
+ body.qr-entry main{padding:0}
+ body.qr-entry #session{height:auto;min-height:100svh;padding:14px 14px max(14px,env(safe-area-inset-bottom));gap:12px;background:#f3f7f8}
+ body.qr-entry #kioskHeader{background:#103c50;color:#fff;margin:-14px -14px 2px;padding:15px 14px;gap:10px;align-items:center;font-size:17px}
+ body.qr-entry #kioskHeader>span{min-width:0;line-height:1.25}
+ body.qr-entry #kioskHeader>div{flex-wrap:nowrap!important}
+ body.qr-entry #kioskChangeType,body.qr-entry #guestCommit{min-width:0;padding:9px 11px;min-height:40px;font-size:13px;white-space:nowrap}
+ body.qr-entry #session>.row{display:grid;grid-template-columns:1fr;gap:8px}
+ body.qr-entry #weightInput{height:82px;min-height:82px;font-size:48px;border:2px solid #087e80;border-radius:14px;background:#fff}
+ body.qr-entry #qrTareRow{display:grid;grid-template-columns:1fr;gap:7px;margin-top:0!important;padding:10px 12px;background:#fff;border:1px solid #d7e4e8;border-radius:12px}
+ body.qr-entry #qrTareRow label{font-size:14px}
+ body.qr-entry #session>.row:has(#addWeight){grid-template-columns:1fr 1fr;gap:8px;margin-top:0!important}
+ body.qr-entry #addWeight,body.qr-entry #refresh,body.qr-entry #cancelSession{min-height:48px;padding:10px 8px;font-size:14px;line-height:1.2}
+ body.qr-entry #addWeight{grid-column:1/-1;font-size:17px;min-height:54px}
+ body.qr-entry #refresh{background:#e1edf0;color:#17495a}
+ body.qr-entry #cancelSession{background:#fff0f1;color:#a21e2c;border:1px solid #efc2c7}
+ body.qr-entry #kioskNotices{order:4;max-height:none;margin:0;padding:8px 10px;background:#fff;border:1px solid #dce8ec;border-radius:10px}
+ body.qr-entry #kioskHistory{order:5;min-height:170px;padding-top:10px}
+ body.qr-entry #kioskHistory .history-scroll{max-height:32svh}
+ body.qr-entry #kioskHistory h3{font-size:15px}
+ body.qr-entry #kioskHistory th,body.qr-entry #kioskHistory td{padding:7px 5px;font-size:12px}
+}
 #session[hidden],#staff[hidden],#admin[hidden]{display:none!important}
 @media(max-width:640px){.row{display:grid}.row>*{width:100%}header{align-items:start}section{padding:14px}}
 
@@ -155,7 +177,7 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 <section id="session" hidden><div id="kioskHeader"><span id="kioskType">Đang tải loại rác…</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="guestCommit" type="button" hidden>Đăng nhập để lưu vào website</button><button id="kioskChangeType" type="button" class="secondary">Đổi loại</button></div></div><h2 class="advanced-only">2. Nhập khối lượng liên tục</h2>
 <div class="row"><label class="advanced-only">Ngày cân<input type="date" id="day"></label><label>Khối lượng cân (kg)<input type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="Ví dụ: 25.5" id="weightInput" disabled></label></div>
 <div class="row" id="qrTareRow" style="margin-top:8px"><label style="display:flex;align-items:center;gap:8px"><input id="qrHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì cho lượt cân này</label><label id="qrTareField" hidden>Trừ bì của lượt cân (kg, bỏ trống = 0)<input id="qrTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label></div>
-<div class="row" style="margin-top:12px"><button id="addWeight" disabled>+ Lưu lần cân, tiếp tục nhập</button><button class="secondary" id="refresh">Kết thúc lượt cân / đổi loại</button></div>
+<div class="row" style="margin-top:12px"><button id="addWeight" disabled>+ Lưu lần cân, tiếp tục nhập</button><button class="secondary" id="refresh">Kết thúc lượt cân / đổi loại</button><button class="danger" id="cancelSession" type="button">Hủy lượt cân</button></div>
 <div id="kioskNotices"><p id="saveMessage" role="status"></p><p id="pendingSync" role="status">Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.</p></div>
 <div id="kioskHistory" aria-label="Lịch sử lượt cân trên thiết bị"><h3>Lượt cân vừa nhập (thiết bị này)</h3><div class="history-scroll" tabindex="0"><table><thead><tr><th>STT</th><th>Giờ</th><th>Nhóm / Loại rác</th><th>Khối lượng (kg)</th></tr></thead><tbody id="kioskHistoryRows"><tr><td colspan="4">Chưa có lượt cân</td></tr></tbody></table></div></div>
 <div id="weighDetail"><h2>3. Chi tiết và tổng hợp</h2>

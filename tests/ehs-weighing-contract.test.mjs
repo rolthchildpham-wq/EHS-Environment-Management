@@ -218,3 +218,14 @@ test('Finishing a weighing session refreshes the pending approval list after Fir
  assert.match(app,/if\(may\('waste_weigh'\)&&!kiosk\)await loadPending\(\)/);
  assert.doesNotMatch(app,/await loadCurrent\(\);if\(role==='admin'\)await loadPending\(\)/);
 });
+
+test('Live weighing screen offers whole-session cancellation on desktop, kiosk and guest, with compact mobile layout',()=>{
+ assert.match(page,/id="cancelSession"/);
+ assert.match(app,/async function cancelCurrentSession\(\)/);
+ assert.match(app,/writeGuestQueue\(readGuestQueue\(\)\.filter\(x=>x\.batchId!==id\)\)/);
+ assert.match(app,/while\(entries\.some\(x=>!x\.voidedAt\)\)/);
+ assert.match(app,/cancelLastWeight\(last\.id,false\)/);
+ assert.match(app,/entries=rows\.docs\.map/);
+ assert.match(page,/body\.qr-entry #cancelSession\{background:#fff0f1/);
+ assert.match(page,/body\.qr-entry #session\{height:auto;min-height:100svh/);
+});
