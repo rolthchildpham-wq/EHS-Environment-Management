@@ -1496,7 +1496,9 @@ export function installI18n(){
  const button=document.getElementById('translatePageButton');
  if(button)button.onclick=()=>translateVisibleContent().catch(e=>{const status=document.getElementById('pageTranslationStatus');if(status)status.textContent=e.message});
  const persisted=(()=>{try{return localStorage.getItem('ehs-language')}catch{return null}})();
- setLanguage(['vi','en','zh'].includes(persisted)?persisted:'vi');
+ const initialLanguage=['vi','en','zh'].includes(persisted)?persisted:'vi';
+ setLanguage(initialLanguage);
+ if(initialLanguage!=='vi')translateVisibleContent().catch(error=>{const status=document.getElementById('pageTranslationStatus');if(status)status.textContent=error.message});
  installDialogTranslation();
  const observer=new MutationObserver(rescan);
  observer.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['placeholder','title','aria-label','alt']});
