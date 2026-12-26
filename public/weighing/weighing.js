@@ -62,7 +62,7 @@ function showQr(){
  if(window.QRCode&&category)new window.QRCode($('qrCode'),{text:qrUrl(),width:170,height:170});
  else $('qrCode').textContent=qrUrl();
 }
-function isStaff(){return !!user&&!!role&&may('waste_weigh')}
+function isStaff(){return !!user&&!!role&&(String(role).toLowerCase()==='admin'||may('waste_weigh'))}
 function refreshVisibility(){
  const guestKiosk=kiosk&&!isStaff();
  $('staff').hidden=!isStaff();$('session').hidden=!(isStaff()||guestKiosk);$('admin').hidden=role!=='admin';$('pendingApproval').hidden=role!=='admin';$('weighSummary').hidden=!isStaff()||kiosk;
@@ -508,7 +508,7 @@ else{
   try{
    feedback('Đang xác minh quyền EHS…');
    const member=await resolveMember(db,u);if(now!==revision)return;
-   role=member?.role||null;await loadEhsPermissions(db,u,role);if(now!==revision)return;
+   role=String(member?.role||'').trim().toLowerCase()||null;await loadEhsPermissions(db,u,role);if(now!==revision)return;
    refreshVisibility();
    if(!isStaff())return feedback('Tài khoản không có quyền cân rác. Liên hệ Admin.',true);
    await loadCatalog();if(now!==revision)return;
