@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeReportRows,buildReportSheets,periodOf} from '../public/ehs-unified-report.js';
+const input=[
+ {date:'2026-01-01',kind:'water_in',value:40,unit:'m³',name:'Nước vào'},
+ {date:'2026-01-01',kind:'water_out',value:70,unit:'m³',name:'Nước ra'},
+ {date:'2026-01-01',kind:'water_cost_month',quantity:100,amount:100,unit:'VND',name:'NaOH',consumedQuantity:5,consumedUnit:'kg',source:'operations-detail'},
+ {date:'2026-01-01',kind:'cost',value:1000,unit:'VND',name:'water_cost',source:'reconciled'},
+ {date:'2026-01-01',kind:'green_cost_detail',quantity:300,amount:300,unit:'VND',name:'Nhân công',consumedQuantity:30,consumedUnit:'giờ',source:'operations-detail'},
+ {date:'2026-01-01',kind:'cost',value:300,unit:'VND',name:'green_cost',source:'reconciled'},
+ {date:'2026-01-01',kind:'waste',value:20,unit:'kg',name:'Rác công nghiệp',code:'W01',source:'operations'},
+ {date:'2026-01-01',kind:'cost',value:600,unit:'VND',name:'waste_cost',source:'reconciled'},
+ {date:'2026-01-01',kind:'revenue',value:150,unit:'VND',name:'scrap_revenue',source:'reconciled'},
+ {date:'2026-01-01',kind:'waste',value:18,unit:'kg',name:'Rác công nghiệp',code:'W01',gross:20,tare:2,net:18,count:2,status:'approved',reviewedBy:'admin',source:'qr-weigh-approved'}
+];
+test('report classification preserves source units and approved QR metadata',()=>{
+ const r=normalizeReportRows(input,'2026-01-01','2026-01-31');
+ assert.equal(r.find(x=>x.name==='NaOH').quantity,5);assert.equal(r.find(x=>x.name==='NaOH').unit,'kg');
+ const q=r.find(x=>x.source==='qr-weigh-approved');assert.equal(q.gross,20);assert.equal(q.tare,2);assert.equal(q.net,18);assert.equal(q.count,2);assert.equal(q.reviewedBy,'admin');
+});
+test('weekly period starts on Monday',()=>{assert.equal(periodOf('2026-01-04','week'),'2025-12-29');assert.equal(periodOf('2026-01-05','week'),'2026-01-05')});
+test('official monthly totals are not double-counted with details',()=>{
+ const r=normalizeReportRows(input,'2026-01-01','2026-01-31'),s=buildReportSheets(r,'month','2026-01-01','2026-01-31')['Tổng quan'];
+ assert.equal(s.find(x=>x[0]==='XLNT')[3],1000);assert.equal(s.find(x=>x[0]==='Cây xanh')[3],300);assert.equal(s.find(x=>x[0]==='Rác thải')[3],600);assert.equal(s.find(x=>x[0]==='Rác thải')[4],150);
+});
+test('Excel follows four-sheet template and separates QR gross, tare and net',()=>{
+ const s=buildReportSheets(normalizeReportRows(input,'2026-01-01','2026-01-31'),'month','2026-01-01','2026-01-31');
+ assert.deepEqual(Object.keys(s),['Tổng quan','Chi tiết','QR đã duyệt','Danh mục & quy ước']);assert.equal(s['Chi tiết'][0].length,16);assert.equal(s['QR đã duyệt'][1][3],20);assert.equal(s['QR đã duyệt'][1][4],2);assert.equal(s['QR đã duyệt'][1][5],18);
+});
