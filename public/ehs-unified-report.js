@@ -43,7 +43,7 @@ export function aggregateReportRows(rows,mode='month'){
 }
 function financialTotals(rows,group){
  const m=new Map();for(const x of rows.filter(r=>r.group===group&&r.financialType)){const k=x.date.slice(0,7)+'|'+x.financialType;if(!m.has(k))m.set(k,[]);m.get(k).push(x)}
- let cost=0,revenue=0;for(const [k,a] of m){const official=a.filter(x=>x.source==='reconciled'||x.kind==='water_cost_total'||x.kind==='green_cost_total'),use=official.length?official:a.filter(x=>!/reference/.test(x.kind)),v=use.reduce((s,x)=>s+(x.financialType==='cost'?x.cost:x.revenue),0);if(k.endsWith('|cost'))cost+=v;else revenue+=v}return {cost,revenue};
+ let cost=0,revenue=0;for(const [k,a] of m){const reconciled=a.filter(x=>x.source==='reconciled'),officialTotals=a.filter(x=>x.kind==='water_cost_total'||x.kind==='green_cost_total'),use=reconciled.length?reconciled:officialTotals.length?officialTotals:a.filter(x=>!/reference/.test(x.kind)),v=use.reduce((s,x)=>s+(x.financialType==='cost'?x.cost:x.revenue),0);if(k.endsWith('|cost'))cost+=v;else revenue+=v}return {cost,revenue};
 }
 function units(rows){const m=new Map();for(const x of rows)if(x.quantity!==null&&x.unit)m.set(x.unit,(m.get(x.unit)||0)+x.quantity);return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]))}
 export function buildReportSheets(rows,mode='month',from=filters.from,to=filters.to){
