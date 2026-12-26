@@ -520,7 +520,7 @@ service cloud.firestore {
           .hasOnly(['status','updatedAt','updatedBy','lastAuditId'])
       && request.resource.data.updatedBy == request.auth.uid
       && request.resource.data.updatedAt == request.time
-      && voidWeighAudit(batchId));
+      && voidWeighAudit(batchId)));
     allow delete: if false;
   }
   match /operation_monthly_metrics/{month} {
