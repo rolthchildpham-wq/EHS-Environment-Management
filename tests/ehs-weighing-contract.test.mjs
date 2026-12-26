@@ -156,13 +156,16 @@ test('Admin can adjust tare on approved batches and the approved net plus adjust
  assert.match(rules,/request\.resource\.data\.previousTare == resource\.data\.tare/);
  assert.match(rules,/request\.resource\.data\.net >= resource\.data\.gross - request\.resource\.data\.tare - 0\.001/);
 });
-test('EHS dashboard aggregates approved QR waste by day and month while preserving legacy manual and Excel input',()=>{
- assert.match(hub,/id="qrWasteAnalytics"/);
- assert.match(hub,/id="qrWasteDailyRows"/);
- assert.match(hub,/id="qrWasteMonthlyRows"/);
- assert.match(ehs,/function renderQrWasteAnalytics\(rows\)/);
- assert.match(ehs,/x\.source==='qr-weigh-approved'/);
- assert.match(ehs,/renderQrWasteAnalytics\(r\)/);
+test('Approved QR waste is consolidated inside unified reports while preserving legacy manual and Excel input',()=>{
+ const report=readFileSync('public/ehs-unified-report.js','utf8');
+ assert.match(hub,/id="unifiedReportMount"/);
+ assert.match(ehs,/setUnifiedReportRecords\(\[\.\.\.data,\.\.\.reviewData\]\)/);
+ assert.match(report,/source==='qr-weigh-approved'/);
+ assert.match(report,/id="rptPeriod"/);
+ assert.match(report,/value="week"/);
+ assert.match(report,/id="rptGroup"/);
+ assert.match(report,/QR đã duyệt/);
+ assert.match(report,/function exportExcel/);
  assert.match(ehs,/where\('status','==','approved'\)/);
  assert.match(ehs,/el\('parseExcel'\)\.onclick/);
  assert.match(ehs,/el\('submitEvidence'\)\.onclick/);
