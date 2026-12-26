@@ -5,13 +5,13 @@ import {mountPublicPublisher} from './ehs-public-publish.js?v=20261116a';
 import {initCostExplorer,setCostExplorerRecords,configureCostExplorer,getCostReportRows,setCostExplorerView,setCostExplorerPeriod} from './ehs-cost-detail.js?v=20261116drill2';
 import {initFactoryMap,mountFactoryMap} from './factory-map.js?v=20261112f';
 import {initCompliance,mountCompliance,refreshCompliance} from './ehs-compliance.js?v=20261112f';
-import {installI18n,t} from './i18n.js?v=20261226i18n7';
+import {installI18n,t} from './i18n.js?v=20261226i18n8';
 import {mountDataReset} from './data-reset.js?v=20261112f';
 import {mountBusinessAudit,auditReviewStatus,editJournalSource,deleteJournalSource,voidApprovedWeighing} from './ehs-audit.js?v=20261120edit1';
 import {mountOperations,unmountOperations,loadOperations,invalidateOperationsCache,getOperationalRecords,getAllOperations,renderOperationsReport} from './ehs-operations.js?v=20261116stockqr2';
 import {resolveMember,mountMemberAdmin} from './member-admin.js?v=20261112f';
 import {installAppCheck} from './app-check.js';
-import {initUnifiedReport,setUnifiedReportRecords} from './ehs-unified-report.js?v=20261226report2';
+import {initUnifiedReport,setUnifiedReportRecords} from './ehs-unified-report.js?v=20261226report3';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,addDoc,getDocs,query,where,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
@@ -250,7 +250,8 @@ async function loadApprovedWasteWeighing(){
  console.info('[EHS Firestore reads] approved waste batches:',snap.size,'documents');
  const approved=snap.docs.map(x=>({id:x.id,...x.data()}));
  data.push(...approved.map(x=>({...norm({
-  date:x.date,kind:'waste',value:x.net,unit:'kg',name:x.name,
+  date:x.date,kind:'waste',value:Number(x.net??Math.max(0,Number(x.gross||0)-Number(x.tare||0))),unit:'kg',name:x.name,
+  gross:Number(x.gross||0),tare:Number(x.tare||0),net:Number(x.net??Math.max(0,Number(x.gross||0)-Number(x.tare||0))),count:Number(x.count||0),reviewedBy:x.reviewedBy||'',reviewedAt:x.reviewedAt||null,status:x.status||'approved',
   note:'QR cân rác • '+x.group+' • '+x.count+' lượt • cân '+x.gross+' kg • bao bì '+x.tare+' kg',
   source:'qr-weigh-approved'
  }),code:x.code||x.wasteCode||'',_source:'waste_weigh_batches',_id:x.id})).filter(valid));
