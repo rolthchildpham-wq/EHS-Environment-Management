@@ -99,3 +99,13 @@ test('Weighing summary displays every batch status, highlights pending rows and 
  assert.match(app,/statusInfo\(x\.status\)/);
  assert.match(app,/colspan="10"/);
 });
+
+test('EHS Hub always exposes QR weighing as a guest-accessible third destination',()=>{
+ assert.match(hub,/id="hubWasteWeighQr" data-hub="weighing" href="weighing\/">/);
+ assert.doesNotMatch(hub,/id="hubWasteWeighQr"[^>]*hidden/);
+ assert.match(ehs,/if\(target==='weighing'\)return/);
+});
+test('QR code and type selector render before Firebase authentication resolves',()=>{
+ assert.match(app,/function showQr\(\)[\s\S]*?new window\.QRCode/);
+ assert.match(app,/\/\/ Render the QR kiosk immediately from the URL; do not wait for Firebase Auth restoration\.\s*setOptions\(\)/);
+});
