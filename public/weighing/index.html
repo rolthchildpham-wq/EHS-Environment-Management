@@ -171,6 +171,14 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 @keyframes ehsWarningBlink{0%,100%{opacity:1;box-shadow:0 0 0 0 #dc262655}50%{opacity:.38;box-shadow:0 0 0 3px #dc262655}}
 .warn,[role="alert"].warn,.notice.warn{color:#b00020!important;background:#fff0f1!important;border:1px solid #dc2626!important;border-radius:8px;padding:7px 10px;font-weight:800!important;animation:ehsWarningBlink 1s steps(2,end) infinite!important}
 @media(prefers-reduced-motion:reduce){.warn,[role="alert"].warn,.notice.warn{animation:none!important;color:#b00020!important;background:#fff0f1!important}}
+
+/* Final responsive action-button overrides: both actions stay side-by-side. */
+#session .weigh-actions{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:12px!important}
+#session .weigh-actions #addWeight,#session .weigh-actions #refresh{grid-column:auto!important;width:100%;min-height:66px;padding:12px 10px;font-size:clamp(17px,1.5vw,22px);font-weight:850;line-height:1.15;white-space:normal}
+#session .weigh-actions #addWeight{background:#087e80!important;color:#fff!important}
+#session .weigh-actions #refresh{background:#b42332!important;color:#fff!important}
+@media(max-width:640px){#session .weigh-actions{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:8px!important}#session .weigh-actions #addWeight,#session .weigh-actions #refresh{min-height:62px;font-size:16px;padding:10px 6px}}
+
 </style>
 <script src="../firebase-config.js"></script><script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head><body>
