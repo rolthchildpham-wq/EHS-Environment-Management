@@ -521,6 +521,23 @@ service cloud.firestore {
       && request.resource.data.reviewedAt == request.time
       && request.resource.data.updatedAt == request.time
     ) || (admin() && resource.data.status == 'approved'
+      && request.resource.data.status == 'approved'
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+        'tare','net','previousTare','previousNet','tareAdjustedBy','tareAdjustedAt','updatedAt'
+      ])
+      && request.resource.data.tare is number
+      && request.resource.data.tare >= 0
+      && request.resource.data.tare <= resource.data.gross
+      && request.resource.data.net is number
+      && request.resource.data.net >= 0
+      && request.resource.data.net >= resource.data.gross - request.resource.data.tare - 0.001
+      && request.resource.data.net <= resource.data.gross - request.resource.data.tare + 0.001
+      && request.resource.data.previousTare == resource.data.tare
+      && request.resource.data.previousNet == resource.data.net
+      && request.resource.data.tareAdjustedBy == request.auth.uid
+      && request.resource.data.tareAdjustedAt == request.time
+      && request.resource.data.updatedAt == request.time
+    ) || (admin() && resource.data.status == 'approved'
       && request.resource.data.status == 'void'
       && request.resource.data.diff(resource.data).affectedKeys()
           .hasOnly(['status','updatedAt','updatedBy','lastAuditId'])
