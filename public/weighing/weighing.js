@@ -93,6 +93,9 @@ async function loadCatalog(){
   }catch{}
   feedback('Firebase vượt quota đọc dữ liệu. Dùng danh mục đã lưu trên thiết bị, lượt cân sẽ CHƯA đồng bộ.',true);
  }
+ if(role==='admin'){
+  try{const published=await getDoc(doc(db,'public_reports','waste_weigh_catalog'));const current=published.exists()?published.data():null;if(!current||current.published!==true||JSON.stringify(current.categories)!==JSON.stringify(catalog))await setDoc(doc(db,'public_reports','waste_weigh_catalog'),{published:true,categories:catalog,updatedBy:user.uid,updatedAt:serverTimestamp()});}catch(error){console.warn('Admin chưa thể đồng bộ danh mục QR công khai:',error)}
+ }
  setOptions();
 }
 async function loadCurrent(){
