@@ -32,10 +32,10 @@ let syncing=false,nextRetryAt=0,submitting=false,retryHandle=null,quotaFailures=
 const storageKey=()=>user?'ehs-weigh-pending-v1:'+user.uid:null;
 const guestStorageKey='ehs-weigh-guest-draft-v1';
 const readQueue=()=>{try{const rows=JSON.parse(localStorage.getItem(storageKey())||'[]');return Array.isArray(rows)?rows:[]}catch{return []}};
-const readGuestQueue=()=>{try{const rows=JSON.parse(localStorage.getItem(guestStorageKey)||'[]');return Array.isArray(rows)?rows:[]}catch{return []}};
+const readGuestQueue=()=>{try{const rows=JSON.parse(sessionStorage.getItem(guestStorageKey)||'[]');return Array.isArray(rows)?rows:[]}catch{return []}};
 function writeQueue(items){localStorage.setItem(storageKey(),JSON.stringify(items))}
-function writeGuestQueue(items){localStorage.setItem(guestStorageKey,JSON.stringify(items))}
-function showQueue(){const n=readQueue().length,g=readGuestQueue().length;$('pendingSync').textContent=g?`⚠ ${g} lượt cân đang CHỈ LƯU TẠM TRÊN THIẾT BỊ. Chưa ghi Firebase. Nếu thoát/xóa dữ liệu trình duyệt trước khi đăng nhập, các lượt này sẽ mất.`:n?`${n} lượt đã lưu tạm trên máy, CHƯA đồng bộ Firebase. Không xóa dữ liệu trình duyệt.`:'';$('guestCommit').hidden=!kiosk||g===0||isStaff()}
+function writeGuestQueue(items){sessionStorage.setItem(guestStorageKey,JSON.stringify(items))}
+function showQueue(){const n=readQueue().length,g=readGuestQueue().length;$('pendingSync').textContent=g?`⚠ ${g} lượt cân đang CHỈ LƯU TẠM TRÊN THIẾT BỊ. Chưa ghi Firebase. Nếu đóng phiên QR hoặc xóa dữ liệu phiên trước khi đăng nhập, các lượt này sẽ mất.`:n?`${n} lượt đã lưu tạm trên máy, CHƯA đồng bộ Firebase. Không xóa dữ liệu trình duyệt.`:'';$('guestCommit').hidden=!kiosk||g===0||isStaff()}
 
 const feedback=(msg,error=false)=>{ $('status').textContent=msg;$('status').classList.toggle('warn',error)};
 const toast=(msg,error=false)=>{$('saveMessage').textContent=msg;$('saveMessage').classList.toggle('warn',error)};
@@ -513,7 +513,7 @@ else{
    if(!isStaff())return feedback('Tài khoản không có quyền cân rác. Liên hệ Admin.',true);
    await loadCatalog();if(now!==revision)return;
    await loadCurrent();if(!kiosk)await loadPending();
-   const guestDraft=readGuestQueue();if(guestDraft.length){const existing=readQueue(),known=new Set(existing.map(x=>x.id));writeQueue([...existing,...guestDraft.filter(x=>!known.has(x.id))]);writeGuestQueue([]);toast('Đã chuyển '+guestDraft.length+' lượt cân tạm vào hàng chờ ghi nhận. Đang đồng bộ Firebase…');}
+   const guestDraft=readGuestQueue();if(guestDraft.length){const valid=guestDraft.filter(x=>catalog.some(c=>c.code===x.code)).map(x=>{const c=catalog.find(y=>y.code===x.code);return {...x,name:c.name,group:c.group}});const invalid=guestDraft.filter(x=>!catalog.some(c=>c.code===x.code));if(valid.length){const existing=readQueue(),known=new Set(existing.map(x=>x.id));writeQueue([...existing,...valid.filter(x=>!known.has(x.id))]);writeGuestQueue(invalid);toast('Đã xác thực danh mục và chuyển '+valid.length+' lượt cân vào hàng chờ ghi nhận. Đang đồng bộ Firebase…')}if(invalid.length)toast(invalid.length+' lượt chưa chuyển vì mã QR không còn trong danh mục Firebase. Dữ liệu vẫn được giữ tạm trên thiết bị.',true)}
    showQueue();if(readQueue().length)await flushQueue(true);
    if(kiosk)$('weightInput').focus();
    feedback('Đã xác minh tài khoản EHS. Lượt cân được lưu ngay vào Firestore.');
