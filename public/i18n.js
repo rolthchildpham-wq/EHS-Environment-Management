@@ -1241,6 +1241,48 @@ Object.assign(dictionary,{
  "Đang tải…":{en:"Loading…",zh:"加载中…"},
  "Dán mã QR tại vị trí cân. Sau lần đăng nhập đầu tiên, Firebase lưu phiên trên chính trình duyệt; không dùng IP để nhận diện thiết bị.":{en:"Place the QR code at the scale. Firebase remembers the browser session after the first sign-in; IP addresses are not used to identify devices.",zh:"将二维码放置在称重位置。首次登录后 Firebase 会保存浏览器会话；不使用 IP 地址识别设备。"}
 });
+// Operational messages used by alerts, confirmations and asynchronous status updates.
+Object.assign(dictionary,{
+ "Không tải được XLSX":{en:"Unable to load XLSX",zh:"无法加载 XLSX"},
+ "Không thể phê duyệt: ":{en:"Unable to approve: ",zh:"无法批准："},
+ "Không tìm thấy bản ghi nguồn. Hãy tải lại.":{en:"Source record not found. Please reload.",zh:"未找到源记录，请重新加载。"},
+ "Chọn trường sửa: ":{en:"Choose a field to edit: ",zh:"选择要编辑的字段："},
+ "Nhập giá trị mới cho ":{en:"Enter a new value for ",zh:"输入新值："},
+ "Xác nhận sửa ":{en:"Confirm edit ",zh:"确认修改"},
+ "Bạn chuẩn bị xóa ":{en:"You are about to delete ",zh:"您即将删除"},
+ "Hủy lô cân đã duyệt ":{en:"Void approved weighing batch ",zh:"作废已批准的称重批次"},
+ "Không thể ":{en:"Unable to ",zh:"无法"},
+ "Bật popup để in":{en:"Enable pop-ups to print",zh:"请启用弹出窗口以打印"},
+ "Không tải được PowerPoint":{en:"Unable to load PowerPoint",zh:"无法加载 PowerPoint"},
+ "Chọn file Excel":{en:"Choose an Excel file",zh:"请选择 Excel 文件"},
+ "Chưa có dữ liệu":{en:"No data available",zh:"暂无数据"},
+ "Chưa được cấp quyền nhập Excel.":{en:"You are not authorized to import Excel.",zh:"您没有 Excel 导入权限。"},
+ "Không có quyền nhập thủ công.":{en:"You are not authorized to enter data manually.",zh:"您没有手动录入权限。"},
+ "Kiểm tra lại ngày, loại và số lượng.":{en:"Check the date, type and quantity.",zh:"请检查日期、类型和数量。"},
+ "Gửi bản ghi từ ảnh để quản trị viên phê duyệt?":{en:"Submit the photo record for administrator approval?",zh:"将图片记录提交管理员审批？"},
+ "Lỗi tạo phiếu duyệt: ":{en:"Unable to create approval request: ",zh:"无法创建审批请求："},
+ "Chỉ chọn ảnh":{en:"Select an image only",zh:"只能选择图片"},
+ "Lưu ":{en:"Save ",zh:"保存"},
+ " dòng lên Firestore? Các ô Excel thay đổi sẽ được cập nhật, các ô không đổi được giữ nguyên.":{en:" rows to Firestore? Changed Excel cells will be updated; unchanged cells will be preserved.",zh:" 行到 Firestore？已更改的 Excel 单元格将更新，未更改的单元格保持不变。"},
+ "Phê duyệt":{en:"Approve",zh:"批准"},
+ "Từ chối":{en:"Reject",zh:"拒绝"},
+ " chứng từ này?":{en:" this document?",zh:"此凭证？"},
+ "Không thể hoàn tác.":{en:"This cannot be undone.",zh:"此操作无法撤销。"},
+ "Xác nhận trừ bì ":{en:"Confirm tare deduction of ",zh:"确认扣除皮重 "},
+ " kg cho ":{en:" kg for ",zh:" 公斤，类别："},
+ " ngày ":{en:" on ",zh:" 日期："},
+ "Phê duyệt lô ":{en:"Approve batch ",zh:"批准批次 "},
+ "Hủy riêng lượt cân ":{en:"Cancel this weighing only: ",zh:"仅取消此称重记录："},
+ "Duyệt lô ":{en:"Approve batch ",zh:"批准批次 "},
+ "Bạn đang xóa ":{en:"You are deleting ",zh:"您正在删除"},
+ " mã loại rác cũ. QR đã in với các mã đó có thể không dùng được. Tiếp tục?":{en:" old waste-type codes. QR codes already printed with these codes may stop working. Continue?",zh:" 个旧废物类别代码。使用这些代码打印的二维码可能无法使用。继续？"},
+ "Đã yêu cầu tải JSON sao lưu ":{en:"A JSON backup download was requested for ",zh:"已请求下载 JSON 备份："},
+ ". Kiểm tra đã lưu tệp rồi xác nhận XÓA bản ghi khỏi số liệu?":{en:". Verify the file is saved, then confirm removing the record from the data?",zh:"。请确认文件已保存，再确认从数据中删除该记录？"},
+ "Bạn sắp XÓA VĨNH VIỄN số liệu EHS thuộc operations, records và reviews. Tài khoản nhân viên sẽ được giữ nguyên. Bạn đồng ý sao lưu trước và xóa toàn bộ?":{en:"You are about to PERMANENTLY DELETE EHS data in operations, records and reviews. Employee accounts will be kept. Confirm that you have backed up the data before deleting everything?",zh:"您即将永久删除 operations、records 和 reviews 中的 EHS 数据。员工账户将保留。请确认已备份后再删除全部数据。"},
+ "Đã yêu cầu tải JSON ":{en:"JSON download requested for ",zh:"已请求下载 JSON："},
+ " bản ghi. XÁC NHẬN bạn đã kiểm tra và lưu được tệp JSON trước khi tiếp tục xóa ":{en:" records. CONFIRM that you verified and saved the JSON file before continuing to delete ",zh:" 条记录。请确认已检查并保存 JSON 文件，然后继续删除 "},
+ "?":{en:"?",zh:"？"}
+});
 let active='vi';
 const originals=new WeakMap();
 const runtimeTranslations=new Map();
@@ -1253,6 +1295,14 @@ const convert=(value)=>{
  const key=rev.get(input)||input;
  return active==='vi'?key:(dictionary[key]?.[active]||input);
 };
+function convertMessage(value){
+ const input=String(value??''),exact=convert(input);
+ if(exact!==input||active==='vi')return exact;
+ let output=input;
+ const keys=Object.keys(dictionary).filter(key=>key.length>2&&dictionary[key]?.[active]).sort((a,b)=>b.length-a.length);
+ for(const key of keys)if(output.includes(key))output=output.split(key).join(dictionary[key][active]);
+ return output;
+}
 const ignoredSelector='.notranslate,[translate="no"],[data-no-translate],script,style,textarea,code,pre';
 const attributeOriginals=new WeakMap();
 const dialogState={installed:false};
@@ -1271,7 +1321,7 @@ function textNode(node){
  const leading=str.match(/^\s*/)[0],trailing=str.match(/\s*$/)[0],trimmed=str.trim();
  const original=rev.get(trimmed)||originals.get(node)||trimmed;
  originals.set(node,original);
- const result=active==='vi'?original:(dictionary[original]?.[active]||runtimeTranslations.get(active+'|'+original));
+ const result=active==='vi'?original:(dictionary[original]?.[active]||runtimeTranslations.get(active+'|'+original)||(node.parentElement?.matches?.('[role="status"],[aria-live],.status,.notice,.feedback')?convertMessage(original):undefined));
  if(!result)return;
  const next=leading+result+trailing;
  if(node.nodeValue!==next)node.nodeValue=next;
@@ -1316,7 +1366,7 @@ function installDialogTranslation(){
   const native=window[method];
   if(typeof native!=='function')continue;
   window[method]=function(message,...rest){
-   const translated=message===undefined?message:convert(String(message));
+   const translated=message===undefined?message:convertMessage(message);
    return native.call(window,translated,...rest);
   };
  }
