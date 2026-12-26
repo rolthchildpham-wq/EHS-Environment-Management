@@ -1283,6 +1283,22 @@ Object.assign(dictionary,{
  " bản ghi. XÁC NHẬN bạn đã kiểm tra và lưu được tệp JSON trước khi tiếp tục xóa ":{en:" records. CONFIRM that you verified and saved the JSON file before continuing to delete ",zh:" 条记录。请确认已检查并保存 JSON 文件，然后继续删除 "},
  "?":{en:"?",zh:"？"}
 });
+Object.assign(dictionary,{
+ "ADMIN ĐIỀU CHỈNH LÔ ĐÃ DUYỆT. Nhật ký EHS sẽ cập nhật theo số ròng mới. ":{en:"ADMIN ADJUSTMENT OF AN APPROVED BATCH. The EHS journal will be updated using the new net weight. ",zh:"管理员调整已批准批次。EHS 日志将按新的净重更新。"},
+ "Dữ liệu ròng sẽ được đưa vào Nhật ký EHS.":{en:"The net weight will be added to the EHS journal.",zh:"净重将计入 EHS 日志。"},
+ "Sau khi duyệt, lô sẽ khóa nhập liệu.":{en:"After approval, the batch will be locked for data entry.",zh:"批准后，该批次将锁定录入。"},
+ "XÓA VĨNH VIỄN lô cân ":{en:"PERMANENTLY DELETE weighing batch ",zh:"永久删除称重批次 "},
+ "? Toàn bộ ":{en:"? All ",zh:"？全部"},
+ " lượt chi tiết sẽ bị xóa. Thao tác không thể hoàn tác.":{en:" detail entries will be deleted. This action cannot be undone.",zh:" 条明细记录将被删除。此操作无法撤销。"},
+ "Đổi quyền thành ":{en:"Change role to ",zh:"将角色更改为 "},
+ "Đổi quyền lời mời?":{en:"Change invitation role?",zh:"更改邀请角色？"},
+ " cho ":{en:" for ",zh:"："},
+ " lời mời ":{en:" invitation ",zh:" 邀请 "},
+ " với quyền ":{en:" with role ",zh:"，角色为 "},
+ "Bạn đang xóa ":{en:"You are deleting ",zh:"您正在删除"},
+ "Xác nhận sửa ":{en:"Confirm edit ",zh:"确认修改"},
+ "Bạn chuẩn bị xóa ":{en:"You are about to delete ",zh:"您即将删除"}
+});
 let active='vi';
 const originals=new WeakMap();
 const runtimeTranslations=new Map();

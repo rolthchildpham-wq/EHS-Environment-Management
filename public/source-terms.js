@@ -1,5 +1,5 @@
 // Display translations only. The original Excel source values are immutable.
-import {getLanguage} from './i18n.js?v=20261226i18n5';
+import {getLanguage} from './i18n.js?v=20261226i18n6';
 const normalize=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim().replace(/^\d+[.)]\s*/, '');
 const enMap=[
  ['hoa chat naoh','Sodium hydroxide (NaOH)'],
