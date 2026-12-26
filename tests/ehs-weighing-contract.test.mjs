@@ -104,10 +104,10 @@ test('Weighing summary displays every batch status, highlights pending rows and 
  assert.match(app,/colspan="12"/);
 });
 
-test('EHS Hub always exposes QR weighing as a guest-accessible third destination',()=>{
- assert.match(hub,/id="hubWasteWeighQr" data-hub="weighing" href="weighing\/\?guest=1">/);
+test('EHS Hub exposes QR weighing with session-aware guest fallback',()=>{
+ assert.match(hub,/id="hubWasteWeighQr" data-hub="weighing" href="weighing\/\?kiosk=1">/);
  assert.doesNotMatch(hub,/id="hubWasteWeighQr"[^>]*hidden/);
- assert.match(ehs,/if\(target==='weighing'\)return/);
+ assert.match(ehs,/if\(target==='weighing'\)\{event\.preventDefault\(\);pendingQrEntry=true;continueQrEntry\(\);return;\}/);
 });
 test('QR code and type selector render before Firebase authentication resolves',()=>{
  assert.match(app,/function showQr\(\)[\s\S]*?new window\.QRCode/);
