@@ -425,7 +425,7 @@ service cloud.firestore {
       && exists(/databases/$(database)/documents/waste_weigh_batches/$(resource.data.batchId))
       && get(/databases/$(database)/documents/waste_weigh_batches/$(resource.data.batchId)).data.status == 'pending'
       && get(/databases/$(database)/documents/waste_weigh_batches/$(resource.data.batchId)).data.lastEntryId == entryId;
-    allow delete: if false;
+    allow delete: if admin();
   }
   match /waste_weigh_batches/{batchId} {
     allow read: if canReadEhs();
@@ -527,7 +527,7 @@ service cloud.firestore {
       && request.resource.data.updatedBy == request.auth.uid
       && request.resource.data.updatedAt == request.time
       && voidWeighAudit(batchId)));
-    allow delete: if false;
+    allow delete: if admin();
   }
   match /operation_monthly_metrics/{month} {
     allow read: if canReadEhs();
