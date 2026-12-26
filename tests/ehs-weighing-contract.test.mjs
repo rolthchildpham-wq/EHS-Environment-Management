@@ -129,7 +129,7 @@ test('Hub QR routes through session-aware choice while direct QR remains a real 
  assert.match(app,/onSnapshot\(query\(collection\(db,'waste_weigh_entries'/);
  assert.match(page,/class="row weigh-actions"><button id="addWeight" disabled>LƯU LƯỢT CÂN<\/button><button id="refresh" type="button">KẾT THÚC LƯỢT CÂN<\/button>/);
  assert.match(app,/\$\('refresh'\)\.onclick=finishWeighing/);
- assert.match(app,/async function finishWeighing\(\)[\s\S]*?category=''[\s\S]*?params\.delete\('type'\)/);
+ assert.match(app,/async function finishWeighing\(\)[\s\S]*?currentBatchUnsub\?\.\(\)[\s\S]*?category=''[\s\S]*?params\.delete\('type'\)/);
  assert.match(page,/@keyframes ehsWarningBlink/);
  assert.doesNotMatch(page,/class="secondary advanced-only" id="refresh"/);
 });
