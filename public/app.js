@@ -11,7 +11,7 @@ import {mountBusinessAudit,auditReviewStatus,editJournalSource,deleteJournalSour
 import {mountOperations,unmountOperations,loadOperations,invalidateOperationsCache,getOperationalRecords,getAllOperations,renderOperationsReport} from './ehs-operations.js?v=20261116stockqr2';
 import {resolveMember,mountMemberAdmin} from './member-admin.js?v=20261112f';
 import {installAppCheck} from './app-check.js';
-import {initUnifiedReport,setUnifiedReportRecords} from './ehs-unified-report.js?v=20261226report1';
+import {initUnifiedReport,setUnifiedReportRecords} from './ehs-unified-report.js?v=20261226report2';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,addDoc,getDocs,query,where,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
