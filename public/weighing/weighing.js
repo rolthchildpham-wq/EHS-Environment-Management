@@ -344,7 +344,7 @@ async function cancelLastWeight(entryId){
    tx.update(entryRef,{voidedAt:serverTimestamp(),voidedBy:user.uid});
    tx.update(batchRef,{gross:Math.max(0,gross),count,tare:Math.max(0,nextTare),lastEntryId:previous?previous.id:null,updatedAt:serverTimestamp()});
   });
-  await loadCurrent();if(role==='admin')await loadPending();
+  await loadCurrent();
   toast('Đã hủy lượt cân cuối cùng '+fmt(last.value)+' kg. Lịch sử được giữ lại.');
  }catch(e){toast('Không hủy được lượt cân: '+e.message,true);if(button)button.disabled=false}
 }
@@ -591,7 +591,7 @@ $('applyType').onclick=async()=>{
  $('qrHasTare').checked=$('dialogHasTare').checked;$('qrTare').value=raw;updateQrTareVisibility();
  const previousType=byCategory()?.name||'loại cân hiện tại';const previousCode=category;category=$('dialogCategory').value;$('category').value=category;syncCategoryControls();params.set('type',category);history.replaceState(null,'','?'+params.toString());$('typeDialog').close();showQr();await loadCurrent();if(previousCode!==category)toast('Đã kết thúc lượt cân '+previousType+' và chuyển sang '+(byCategory()?.name||'loại mới')+'.')};
 $('day').onchange=loadCurrent;$('refresh').textContent='Kết thúc lượt cân / đổi loại';
-$('refresh').onclick=async()=>{await flushQueue(true);openTypeDialog()};
+$('refresh').onclick=async()=>{const saved=await flushQueue(true);if(saved&&may('waste_weigh')&&!kiosk){try{await loadPending()}catch(e){toast('Đã kết thúc lượt cân nhưng chưa tải được danh sách chờ duyệt: '+e.message,true)}}openTypeDialog()};
 window.addEventListener('online',()=>flushQueue());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushQueue()});
 $('copyUrl').onclick=async()=>{try{await navigator.clipboard.writeText(qrUrl());toast('Đã sao chép liên kết QR.')}catch{toast(qrUrl())}};
@@ -622,6 +622,7 @@ else{
    await loadCurrent();if(role==='admin')await loadPending();
    const guestDraft=readGuestQueue();if(guestDraft.length){const valid=guestDraft.filter(x=>catalog.some(c=>c.code===x.code)).map(x=>{const c=catalog.find(y=>y.code===x.code);return {...x,name:c.name,group:c.group}});const invalid=guestDraft.filter(x=>!catalog.some(c=>c.code===x.code));if(valid.length){const existing=readQueue(),known=new Set(existing.map(x=>x.id));writeQueue([...existing,...valid.filter(x=>!known.has(x.id))]);writeGuestQueue(invalid);toast('Đã xác thực danh mục và chuyển '+valid.length+' lượt cân vào hàng chờ ghi nhận. Đang đồng bộ Firebase…')}if(invalid.length)toast(invalid.length+' lượt chưa chuyển vì mã QR không còn trong danh mục Firebase. Dữ liệu vẫn được giữ tạm trên thiết bị.',true)}
    showQueue();if(readQueue().length)await flushQueue(true);
+   if(may('waste_weigh')&&!kiosk)await loadPending();
    if(kiosk)$('weightInput').focus();
    feedback('Đã đăng nhập và xác minh quyền EHS. Dữ liệu cân sẽ được lưu vào hệ thống website.');
   }catch(e){feedback('Lỗi xác minh hoặc tải dữ liệu: '+e.message,true)}

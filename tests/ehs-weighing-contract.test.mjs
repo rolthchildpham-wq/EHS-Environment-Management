@@ -210,3 +210,11 @@ test('Pending approval batches remain one compact horizontal row without wrappin
  assert.match(page,/#pending \.pending-tare-row\{[\s\S]*?flex-wrap:nowrap/);
  assert.match(page,/@media\(max-width:760px\)\{[\s\S]*?min-width:920px/);
 });
+
+
+test('Finishing a weighing session refreshes the pending approval list after Firebase sync for every authorized reviewer',()=>{
+ assert.match(app,/\$\('refresh'\)\.onclick=async\(\)=>\{const saved=await flushQueue\(true\);if\(saved&&may\('waste_weigh'\)&&!kiosk\)\{try\{await loadPending\(\)\}/);
+ assert.match(app,/await loadCurrent\(\);\s*const guestDraft=readGuestQueue\(\)/);
+ assert.match(app,/if\(may\('waste_weigh'\)&&!kiosk\)await loadPending\(\)/);
+ assert.doesNotMatch(app,/await loadCurrent\(\);if\(role==='admin'\)await loadPending\(\)/);
+});
