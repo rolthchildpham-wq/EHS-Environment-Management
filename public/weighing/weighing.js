@@ -199,32 +199,41 @@ function summaryRange(){
  return {start,exclusive};
 }
 function selectSummaryType(code){
- const matching=summaryBatches.filter(b=>b.code===code&&b.status==='pending');
+ const matching=summaryBatches.filter(b=>b.code===code&&(b.status==='pending'||(role==='admin'&&b.status==='approved')));
  const panel=$('summaryTareEditor');panel.hidden=false;panel.dataset.code=code;
  const selected=summaryBatches.find(b=>b.code===code);
  $('summaryTareName').textContent=(selected?.group||'')+' / '+(selected?.name||code);
- $('summaryTareBatch').innerHTML=matching.map(b=>'<option value="'+escape(b.id)+'">'+escape(b.date)+' · '+fmt(b.gross)+' kg · '+b.count+' lượt</option>').join('')||'<option value="">Không có lô đang chờ duyệt</option>';
+ $('summaryTareBatch').innerHTML=matching.map(b=>'<option value="'+escape(b.id)+'">'+escape(b.date)+' · '+fmt(b.gross)+' kg · '+b.count+' lượt · '+(b.status==='approved'?'Đã duyệt':'Chờ duyệt')+'</option>').join('')||'<option value="">Không có lô được phép chỉnh sửa</option>';
  $('summaryTareSave').disabled=!matching.length;
  updateSummaryTareDetail();
 }
 function updateSummaryTareDetail(){
  const b=summaryBatches.find(x=>x.id===$('summaryTareBatch').value);
  $('summaryTareValue').value=String(b?.tare??0);
- $('summaryTareDetail').textContent=b?'Tổng cân: '+fmt(b.gross)+' kg · Trừ bì hiện tại: '+fmt(b.tare||0)+' kg · Ròng: '+fmt(round(b.gross-(b.tare||0)))+' kg · Chờ duyệt':'Chỉ được bổ sung trừ bì cho lô chưa duyệt.';
+ $('summaryTareDetail').textContent=b?'Tổng cân: '+fmt(b.gross)+' kg · Trừ bì hiện tại: '+fmt(b.tare||0)+' kg · Ròng: '+fmt(round(b.gross-(b.tare||0)))+' kg · '+(b.status==='approved'?'Đã duyệt · Chỉnh sửa Admin sẽ cập nhật lại Nhật ký EHS và lưu dấu lần điều chỉnh.':'Chờ duyệt'):'Chọn lô cân để chỉnh sửa trừ bì.';
 }
 $('summaryTareBatch').onchange=updateSummaryTareDetail;
 $('summaryTareSave').onclick=async()=>{
  const id=$('summaryTareBatch').value,b=summaryBatches.find(x=>x.id===id),raw=$('summaryTareValue').value.trim(),tare=Number(raw);
- if(!b||b.status!=='pending'||!raw||!Number.isFinite(tare)||tare<0||tare>b.gross)return toast('Chọn lô chưa duyệt và nhập trừ bì hợp lệ.',true);
- if(!confirm('Xác nhận trừ bì '+fmt(tare)+' kg cho '+b.name+' ngày '+b.date+'?'))return;
+ if(!b||!(b.status==='pending'||(role==='admin'&&b.status==='approved'))||!raw||!Number.isFinite(tare)||tare<0||tare>b.gross)return toast('Lô không còn quyền chỉnh sửa hoặc trừ bì không hợp lệ.',true);
+ const approved=b.status==='approved';
+ if(approved&&role!=='admin')return toast('Chỉ Admin được điều chỉnh lô đã duyệt.',true);
+ if(!confirm((approved?'ADMIN ĐIỀU CHỈNH LÔ ĐÃ DUYỆT. Nhật ký EHS sẽ cập nhật theo số ròng mới. ':'')+'Xác nhận trừ bì '+fmt(tare)+' kg cho '+b.name+' ngày '+b.date+'?'))return;
  $('summaryTareSave').disabled=true;
  try{
   await runTransaction(db,async tx=>{
    const ref=doc(db,'waste_weigh_batches',id),snap=await tx.get(ref);
-   if(!snap.exists()||snap.data().status!=='pending'||tare>snap.data().gross)throw Error('Lô đã thay đổi hoặc đã duyệt');
-   tx.update(ref,{tare,updatedAt:serverTimestamp()});
+   if(!snap.exists())throw Error('Không tìm thấy lô cân');
+   const current=snap.data();
+   if(tare>current.gross)throw Error('Trừ bì không được lớn hơn tổng cân');
+   if(current.status==='pending'){
+    tx.update(ref,{tare,updatedAt:serverTimestamp()});
+   }else if(current.status==='approved'&&role==='admin'){
+    const previousTare=Number(current.tare||0),previousNet=Number(current.net??(current.gross-previousTare));
+    tx.update(ref,{tare,net:round(current.gross-tare),previousTare,previousNet,tareAdjustedBy:user.uid,tareAdjustedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   }else throw Error('Trạng thái lô đã thay đổi; tải lại thống kê.');
   });
-  toast('Đã lưu trừ bì '+fmt(tare)+' kg cho '+b.name+'.');
+  toast(approved?'Admin đã điều chỉnh trừ bì. Khối lượng ròng trong Nhật ký EHS sẽ được cập nhật khi tải lại.':'Đã lưu trừ bì '+fmt(tare)+' kg cho '+b.name+'.');
   await loadSummary();if(id===batchId())await loadCurrent();if(may('waste_weigh'))await loadPending();
  }catch(e){toast('Không lưu được trừ bì: '+e.message,true)}
  finally{$('summaryTareSave').disabled=false}
