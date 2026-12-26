@@ -156,3 +156,16 @@ test('Admin can adjust tare on approved batches and the approved net plus adjust
  assert.match(rules,/request\.resource\.data\.previousTare == resource\.data\.tare/);
  assert.match(rules,/request\.resource\.data\.net >= resource\.data\.gross - request\.resource\.data\.tare - 0\.001/);
 });
+test('EHS dashboard aggregates approved QR waste by day and month while preserving legacy manual and Excel input',()=>{
+ assert.match(hub,/id="qrWasteAnalytics"/);
+ assert.match(hub,/id="qrWasteDailyRows"/);
+ assert.match(hub,/id="qrWasteMonthlyRows"/);
+ assert.match(ehs,/function renderQrWasteAnalytics\(rows\)/);
+ assert.match(ehs,/x\.source==='qr-weigh-approved'/);
+ assert.match(ehs,/renderQrWasteAnalytics\(r\)/);
+ assert.match(ehs,/where\('status','==','approved'\)/);
+ assert.match(ehs,/el\('parseExcel'\)\.onclick/);
+ assert.match(ehs,/el\('submitEvidence'\)\.onclick/);
+ assert.match(hub,/id="parseExcel"/);
+ assert.match(hub,/id="submitEvidence"/);
+});
