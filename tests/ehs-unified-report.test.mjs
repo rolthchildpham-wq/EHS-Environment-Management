@@ -19,7 +19,7 @@ test('report classification preserves source units and approved QR metadata',()=
  assert.equal(r.find(x=>x.name==='NaOH').quantity,5);assert.equal(r.find(x=>x.name==='NaOH').unit,'kg');
  const q=r.find(x=>x.source==='qr-weigh-approved');assert.equal(q.gross,20);assert.equal(q.tare,2);assert.equal(q.net,18);assert.equal(q.count,2);assert.equal(q.reviewedBy,'admin');
 });
-test('weekly period starts on Monday',()=>{assert.equal(periodOf('2026-01-04','week'),'2025-12-29');assert.equal(periodOf('2026-01-05','week'),'2026-01-05')});
+test('weekly period starts on Monday and quarterly grouping follows calendar quarters',()=>{assert.equal(periodOf('2026-01-04','week'),'2025-12-29');assert.equal(periodOf('2026-01-05','week'),'2026-01-05');assert.equal(periodOf('2026-03-31','quarter'),'2026-Q1');assert.equal(periodOf('2026-04-01','quarter'),'2026-Q2')});
 test('official monthly totals are not double-counted with details',()=>{
  const r=normalizeReportRows(input,'2026-01-01','2026-01-31'),s=buildReportSheets(r,'month','2026-01-01','2026-01-31')['Tổng quan'];
  assert.equal(s.find(x=>x[0]==='XLNT')[3],1000);assert.equal(s.find(x=>x[0]==='Cây xanh')[3],300);assert.equal(s.find(x=>x[0]==='Rác thải')[3],600);assert.equal(s.find(x=>x[0]==='Rác thải')[4],150);
