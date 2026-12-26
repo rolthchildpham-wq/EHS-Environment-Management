@@ -47,6 +47,12 @@ test('WWTP SCADA translates HTML attributes and confirmation dialogs on language
  assert.match(wwtp,/applyWwtpAttributeTranslations\(\);\s*observeWwtpAttributes\(\);\s*installWwtpDialogTranslations\(\);/);
  assert.match(wwtp,/const translatedKey=key\+'Translated'/);
 });
+test('Public report viewer exposes language switching and translates late-loaded report content',()=>{
+ const viewer=readFileSync('public/viewer.html','utf8');
+ assert.match(viewer,/id="languageSelect"/);
+ assert.match(viewer,/installI18n\(\)/);
+ assert.match(viewer,/i18n\.js\?v=20261226i18n6/);
+});
 test('All application modules use one shared i18n module instance',()=>{
  const version='20261226i18n6';
  for(const [file,source] of [['app',app],['weighing',weighing],['cost',cost],['terms',terms]])assert.ok(source.includes(version),file);
