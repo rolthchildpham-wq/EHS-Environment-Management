@@ -1468,9 +1468,10 @@ export async function translateVisibleContent(){
  while((node=walker.nextNode())){
   const parent=node.parentElement;
   // Never machine-translate database values in tables, option labels, or explicitly protected business data.
-  if(isIgnored(parent)||parent?.closest('table td,table th,option,[data-record-value],[data-business-value]'))continue;
+  const dataCell=parent?.closest('table td');
+   if(isIgnored(parent)||(dataCell&&!dataCell.hasAttribute('colspan'))||parent?.closest('option,[data-record-value],[data-business-value]'))continue;
   const raw=(originals.get(node)?.original||node.nodeValue||'').trim();
-  if(raw.length<3||raw.length>210||dictionary[raw]||runtimeTranslations.has(active+'|'+raw))continue;
+  if(raw.length<3||raw.length>600||dictionary[raw]||runtimeTranslations.has(active+'|'+raw))continue;
   if(!/[àáạảãăằắặẳẵâầấậẩẫđèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũỳýỵỷỹ]/i.test(raw))continue;
   pending.add(raw);
  }
