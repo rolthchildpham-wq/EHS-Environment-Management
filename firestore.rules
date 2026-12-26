@@ -244,11 +244,14 @@ service cloud.firestore {
   match /operations/{id} {
     allow read: if canReadEhs();
     allow create: if (
-      (request.resource.data.sourceFile == 'QR scan' && request.resource.data.kind == 'stock_in' && allowed('qr_in')) ||
-      (request.resource.data.sourceFile == 'Inventory UI' && request.resource.data.kind in ['stock_in','stock_out'] && allowed('inventory_write')) ||
-      (request.resource.data.sourceFile == 'QR scan' && request.resource.data.kind == 'stock_out' && allowed('qr_out')) ||
-      (request.resource.data.sourceFile == 'Nhập tay' && allowed('manual_entry')) ||
-      (request.resource.data.sourceFile != 'QR scan' && request.resource.data.sourceFile != 'Nhập tay' && request.resource.data.sourceFile != 'Inventory UI' && allowed('excel_import'))
+      request.resource.data.sourceFile == 'QR scan'
+        ? (request.resource.data.kind == 'stock_in' ? allowed('qr_in')
+          : request.resource.data.kind == 'stock_out' ? allowed('qr_out') : false)
+        : request.resource.data.sourceFile == 'Inventory UI'
+          ? (request.resource.data.kind in ['stock_in','stock_out'] && allowed('inventory_write'))
+          : request.resource.data.sourceFile == 'Nhập tay'
+            ? allowed('manual_entry')
+            : allowed('excel_import')
     )
       && request.resource.data.keys().hasOnly([
         'date','kind','quantity','unit','name','code','spec','worker','note',
@@ -495,7 +498,7 @@ service cloud.firestore {
       && request.resource.data.createdAt == request.time
       && request.resource.data.updatedAt == request.time;
     allow update: if (
-      allowed('waste_weigh')
+      allowed('review_approve')
       && resource.data.status == 'pending'
       && request.resource.data.status == 'pending'
       && request.resource.data.updatedAt == request.time
