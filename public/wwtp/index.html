@@ -3237,7 +3237,7 @@ body.pid-immersive-open{overflow:hidden!important}
     // =========================================================================
     DICT.en = {...DICT.vi, hdrLocation:'Lot 20-1 and 20-2, Roads 6 and 11, Protrade International Industrial Park, Tay Nam Ward, Ho Chi Minh City, Vietnam.', hdrTitle:'TOPKEY (VIETNAM) • WASTEWATER TREATMENT',navModules:'SCADA MODULES',navPid:'P&ID & control (DEMO)',navQcvn:'Effluent monitoring',navAlarms:'Alarms & reports',exportReport:'Export report',pidHeader:'TOPKEY WASTEWATER PROCESS P&ID (DEMO)',noAlarms:'No alarms recorded',compliant:'SIM ONLY',navGateway:'Not connected',svgSec1:'PRODUCTION WASTEWATER',svgSec2:'DOMESTIC WASTEWATER',svgSec3:'SLUDGE TREATMENT',svgSec4:'BIOLOGICAL / FILTRATION / DISINFECTION',svgTanks:{...DICT.vi.svgTanks}};
     const state = {
-      lang: 'vi',
+      lang: (()=>{try{const saved=localStorage.getItem('ehs-language');return ['vi','en','zh'].includes(saved)?saved:'vi'}catch{return 'vi'}})(),
       phase: 1,
       qcvnKey: 'QCVN40_2025_B',
       simulateExceedance: false,
@@ -3645,6 +3645,7 @@ body.pid-immersive-open{overflow:hidden!important}
     }
     function toggleLanguage() {
       state.lang = state.lang === 'vi' ? 'zh' : state.lang === 'zh' ? 'en' : 'vi';
+      try{localStorage.setItem('ehs-language',state.lang)}catch{}
       applyLanguage();
       updateEditorLanguage();
       refreshShiftLanguage();
