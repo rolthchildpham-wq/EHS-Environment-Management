@@ -364,7 +364,7 @@ export function getOperationalRecords(){
  const master=new Set(operations.filter(x=>x.kind==='monthly_master'&&x.spec==='master-map-v2')
    .map(x=>x.date.slice(0,7)+'/'+x.name));
  const records=[];
- for(const x of operations){
+ for(const x of calc.raw){
   if(['water_cost_month','water_cost_total','green_cost_detail','green_cost_total','waste_finance_month'].includes(x.kind)){
    records.push({date:x.date,kind:x.kind,value:x.quantity,quantity:x.quantity,amount:x.amount??x.quantity,price:x.price,consumedQuantity:x.consumedQuantity,consumedUnit:x.consumedUnit,unit:x.unit||'VND',name:x.nameVi||x.name||'',nameVi:x.nameVi||'',nameZh:x.nameZh||'',code:x.code||'',group:x.group||'',costGroup:x.costGroup||'',note:x.note||'',source:'operations-detail',sourceFile:x.sourceFile||'',sourceSheet:x.sourceSheet||'',sourceRow:x.sourceRow||0,_source:'operations',_id:x.id});
    continue;
