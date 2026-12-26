@@ -1319,8 +1319,9 @@ function textNode(node){
  const str=node.nodeValue;
  if(!str||!str.trim()||isIgnored(node.parentElement))return;
  const leading=str.match(/^\s*/)[0],trailing=str.match(/\s*$/)[0],trimmed=str.trim();
- const original=rev.get(trimmed)||originals.get(node)||trimmed;
- originals.set(node,original);
+ const previous=originals.get(node);
+ const original=rev.get(trimmed)||(previous&&trimmed===previous.translated?previous.original:trimmed);
+ originals.set(node,{original,translated:next});
  const result=active==='vi'?original:(dictionary[original]?.[active]||runtimeTranslations.get(active+'|'+original)||(node.parentElement?.matches?.('[role="status"],[aria-live],.status,.notice,.feedback')?convertMessage(original):undefined));
  if(!result)return;
  const next=leading+result+trailing;
@@ -1338,9 +1339,10 @@ function translateAttributes(root){
   for(const attr of ['placeholder','title','aria-label','alt']){
    const value=el.getAttribute(attr);
    if(value===null||value==='')continue;
-   const canonical=rev.get(value)||saved.get(attr)||value;
-   saved.set(attr,canonical);
+   const previous=saved.get(attr);
+   const canonical=rev.get(value)||(previous&&value===previous.translated?previous.original:value);
    const translated=active==='vi'?canonical:(dictionary[canonical]?.[active]||canonical);
+   saved.set(attr,{original:canonical,translated});
    if(value!==translated)el.setAttribute(attr,translated);
   }
  }
@@ -1394,7 +1396,7 @@ export async function translateVisibleContent(){
   const parent=node.parentElement;
   // Never machine-translate database values in tables, option labels, or explicitly protected business data.
   if(isIgnored(parent)||parent?.closest('table td,table th,option,[data-record-value],[data-business-value]'))continue;
-  const raw=(originals.get(node)||node.nodeValue||'').trim();
+  const raw=(originals.get(node)?.original||node.nodeValue||'').trim();
   if(raw.length<3||raw.length>210||dictionary[raw]||runtimeTranslations.has(active+'|'+raw))continue;
   if(!/[àáạảãăằắặẳẵâầấậẩẫđèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũỳýỵỷỹ]/i.test(raw))continue;
   pending.add(raw);

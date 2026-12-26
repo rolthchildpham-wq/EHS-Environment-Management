@@ -36,6 +36,6 @@ test('Business data and technical identifiers can be excluded from translation',
 });
 
 test('All application modules use one shared i18n module instance',()=>{
- const version='20261226i18n3';
+ const version='20261226i18n4';
  for(const [file,source] of [['app',app],['weighing',weighing],['cost',cost],['terms',terms]])assert.ok(source.includes(version),file);
 });
