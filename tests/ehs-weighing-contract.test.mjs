@@ -38,7 +38,7 @@ test('QR entry is a minimal full-viewport kiosk and resets after each OK',()=>{
  assert.match(page,/body\.qr-entry #session\{min-height:100dvh/);
  assert.match(page,/body\.qr-entry #weighDetail,body\.qr-entry \.advanced-only\{display:none!important\}/);
  assert.match(app,/const kiosk=params\.has\('type'\).*params\.get\('kiosk'\)==='1'/);
- assert.match(app,/\$\('addWeight'\)\.textContent=kiosk\?'OK · Lưu tạm'/);
+ assert.match(app,/\$\('addWeight'\)\.textContent=kiosk\?\(isStaff\(\)\?'LƯU LƯỢT CÂN':'LƯU TẠM · GUEST'\)/);
  assert.match(app,/\$\('weightInput'\)\.value=''/);
  assert.match(app,/void flushQueue\(\)/);
 });
@@ -194,4 +194,12 @@ test('Reports render as three compact category cards and approved QR weights sta
  assert.match(report,/value="year"/);
  assert.match(styles,/#reports \.ehs-report-card/);
  assert.match(ehs,/ehs-unified-report\.js\?v=20261226report2/);
+});
+
+test('Kiosk clearly confirms Firebase save and distinguishes Guest local drafts',()=>{
+ assert.match(app,/Đã lưu .* vào Firebase · Trạng thái: Chờ phê duyệt/);
+ assert.match(app,/Đã lưu tạm .* trên thiết bị\. Chưa có bản ghi Firebase/);
+ assert.match(app,/const saved=await flushQueue\(true\)/);
+ assert.match(app,/return true;/);
+ assert.match(app,/return false;/);
 });
