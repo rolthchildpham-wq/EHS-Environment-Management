@@ -64,7 +64,7 @@ test('Hub landing page keeps language controls visible outside the hidden legacy
  assert.match(hub,/id="languageSelect"/);
  assert.match(hub,/id="translatePageButton"/);
  assert.match(html,/\.ehs-hub-language/);
- assert.match(html,/html\\.ehs-hub-mode body>header\\{display:none!important\\}/);
+ assert.match(html,/html\.ehs-hub-mode body>header\{display:none!important\}/);
 });
 
 test('Hub descriptions, notes and guidance have curated English and Chinese translations',()=>{
