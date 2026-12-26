@@ -22,11 +22,18 @@ function renderKioskHistory(){
  let rows='';let lastGroup='';
  for(let i=0;i<recentWeights.length;i++){
   const x=recentWeights[i],group=(x.group||'')+' · '+x.name;
-  if(group!==lastGroup){rows+='<tr class="history-group"><th colspan="4" style="background:#e7f2f4;text-align:left">'+escape(group)+'</th></tr>';lastGroup=group;}
-  rows+='<tr><td>'+(recentWeights.length-i)+'</td><td>'+escape(x.time)+'</td><td>'+escape(x.name)+'</td><td>'+fmt(x.value)+'</td></tr>';
+  if(group!==lastGroup){rows+='<tr class="history-group"><th colspan="5" style="background:#e7f2f4;text-align:left">'+escape(group)+'</th></tr>';lastGroup=group;}
+  rows+='<tr><td>'+(recentWeights.length-i)+'</td><td>'+escape(x.time)+'</td><td>'+escape(x.name)+'</td><td>'+fmt(x.value)+'</td><td>'+(x.voidedAt?'Đã hủy':(batch?.status==='pending'?'<button type="button" class="secondary" data-cancel-kiosk="'+escape(x.id)+'">Hủy lượt</button>':'—'))+'</td></tr>';
  }
- target.innerHTML=rows||'<tr><td colspan="4">Chưa có lượt cân trên thiết bị này</td></tr>';
+ target.innerHTML=rows||'<tr><td colspan="5">Chưa có lượt cân trên thiết bị này</td></tr>';
+ target.querySelectorAll('[data-cancel-kiosk]').forEach(button=>button.onclick=()=>cancelSavedEntry(button.dataset.cancelKiosk));
  translateDOM(target);
+}
+function syncKioskHistoryFromEntries(){
+ if(!kiosk)return;
+ const active=entries.filter(x=>!x.voidedAt).slice(-100).reverse();
+ recentWeights.splice(0,recentWeights.length,...active.map(x=>({id:x.id,batchId:x.batchId,time:x.createdAt?.toDate?.()?.toLocaleTimeString('vi-VN')||'Đang đồng bộ',name:x.name||byCategory()?.name||'',group:x.group||byCategory()?.group||'',value:x.value})));
+ renderKioskHistory();
 }
 document.body.classList.toggle('qr-entry',kiosk);
 installI18n();
@@ -120,15 +127,17 @@ async function loadCurrent(){
  const rows=await getDocs(query(collection(db,'waste_weigh_entries'),where('batchId','==',id)));
  if(currentWatchId!==id)return;
  entries=rows.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))||((a.createdAt?.nanoseconds||0)-(b.createdAt?.nanoseconds||0)));
+ syncKioskHistoryFromEntries();
  renderTotals();
  // Keep the selected date/type live: operators no longer need to press a reload button.
  if(!currentBatchUnsub)currentBatchUnsub=onSnapshot(doc(db,'waste_weigh_batches',id),live=>{
   if(currentWatchId!==id)return;
   batch=live.exists()?{id,...live.data()}:null;renderTotals();
  },error=>feedback('Không tự cập nhật được lô cân: '+error.message,true));
- if(!kiosk&&!currentEntriesUnsub)currentEntriesUnsub=onSnapshot(query(collection(db,'waste_weigh_entries'),where('batchId','==',id)),live=>{
+ if(!currentEntriesUnsub)currentEntriesUnsub=onSnapshot(query(collection(db,'waste_weigh_entries'),where('batchId','==',id)),live=>{
   if(currentWatchId!==id)return;
   entries=live.docs.map(x=>({id:x.id,...x.data()})).sort((a,b)=>((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))||((a.createdAt?.nanoseconds||0)-(b.createdAt?.nanoseconds||0)));
+  syncKioskHistoryFromEntries();
   renderTotals();
  },error=>feedback('Không tự cập nhật được chi tiết lượt cân: '+error.message,true));
 }
@@ -147,8 +156,8 @@ function renderTotals(){
  $('hasTare').disabled=!editing;$('tare').disabled=!editing||!$('hasTare').checked;$('saveTare').disabled=!editing;
  if(!kiosk){
   const activeEntries=entries.filter(x=>!x.voidedAt);
-  $('entries').innerHTML=activeEntries.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escape(x.createdAt?.toDate?.()?.toLocaleString('vi-VN')||'Đang đồng bộ')+'</td><td>'+fmt(x.value)+'</td><td>'+(batch?.status==='pending'&&i===activeEntries.length-1?'<button type="button" class="secondary cancel-last-weight" data-cancel-entry="'+escape(x.id)+'">Hủy lượt cuối</button>':'—')+'</td></tr>').join('')||'<tr><td colspan="4">Chưa có lượt cân</td></tr>';
-  document.querySelectorAll('[data-cancel-entry]').forEach(button=>button.onclick=()=>cancelLastWeight(button.dataset.cancelEntry));
+  $('entries').innerHTML=activeEntries.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escape(x.createdAt?.toDate?.()?.toLocaleString('vi-VN')||'Đang đồng bộ')+'</td><td>'+fmt(x.value)+'</td><td>'+(batch?.status==='pending'?'<button type="button" class="secondary" data-cancel-entry="'+escape(x.id)+'">Hủy lượt</button>':'—')+'</td></tr>').join('')||'<tr><td colspan="4">Chưa có lượt cân</td></tr>';
+  document.querySelectorAll('[data-cancel-entry]').forEach(button=>button.onclick=()=>cancelSavedEntry(button.dataset.cancelEntry));
  }
  showQueue();
 }
@@ -319,62 +328,52 @@ $('summaryPeriod').onchange=()=>{$('summaryDate').type=$('summaryPeriod').value=
 $('summaryLoad').onclick=loadSummary;
 
 
-async function cancelLastWeight(entryId,askConfirm=true){
- if(!isStaff())return toast('Bạn không có quyền hủy lượt cân.',true);
+async function cancelSavedEntry(entryId){
+ const target=entries.find(x=>x.id===entryId)||recentWeights.find(x=>x.id===entryId);
+ if(!target)return toast('Không tìm thấy lượt cân cần hủy. Hãy tải lại danh sách.',true);
+ if(!isStaff()){
+  if(!guestMode)return toast('Cần đăng nhập tài khoản có quyền cân để hủy lượt chính thức.',true);
+  const draft=readGuestQueue(),found=draft.find(x=>x.id===entryId);
+  if(!found)return toast('Lượt này đã đồng bộ hoặc không còn là dữ liệu tạm.',true);
+  if(!confirm('Hủy riêng lượt cân '+fmt(found.value)+' kg? Các lượt khác vẫn được giữ nguyên.'))return;
+  writeGuestQueue(draft.filter(x=>x.id!==entryId));
+  const idx=recentWeights.findIndex(x=>x.id===entryId);if(idx>=0)recentWeights.splice(idx,1);
+  renderKioskHistory();showQueue();toast('Đã hủy riêng lượt cân tạm '+fmt(found.value)+' kg.');return true;
+ }
  if(!batch||batch.status!=='pending')return toast('Chỉ được hủy lượt trong lô đang chờ phê duyệt.',true);
- if(readQueue().some(x=>x.batchId===batch.id))return toast('Lô còn lượt chưa đồng bộ Firebase. Hãy tải lại số liệu sau khi đồng bộ rồi mới hủy.',true);
- const active=entries.filter(x=>!x.voidedAt),last=active[active.length-1];
- if(!last||last.id!==entryId||batch.lastEntryId!==entryId)return toast('Lượt cân đã thay đổi. Hãy tải lại số liệu trước khi hủy.',true);
- if(askConfirm&&!confirm('Hủy lượt cân cuối cùng '+fmt(last.value)+' kg? Tổng cân, số lượt và trừ bì sẽ được tính lại. Lịch sử vẫn được lưu dấu đã hủy.'))return false;
- const button=document.querySelector('[data-cancel-entry="'+CSS.escape(entryId)+'"]');if(button)button.disabled=true;
+ const queued=readQueue(),local=queued.find(x=>x.id===entryId);
+ if(local){
+  if(!confirm('Hủy riêng lượt cân chưa đồng bộ '+fmt(local.value)+' kg? Các lượt khác vẫn được giữ nguyên.'))return;
+  writeQueue(queued.filter(x=>x.id!==entryId));
+  const idx=recentWeights.findIndex(x=>x.id===entryId);if(idx>=0)recentWeights.splice(idx,1);
+  renderKioskHistory();showQueue();toast('Đã hủy riêng lượt cân chưa đồng bộ.');return true;
+ }
+ if(queued.some(x=>x.batchId===batch.id))return toast('Lô còn lượt cân chưa đồng bộ. Đồng bộ xong rồi mới hủy lượt đã lưu trên website.',true);
+ const current=entries.find(x=>x.id===entryId);
+ if(!current||current.voidedAt||current.batchId!==batch.id)return toast('Lượt cân đã thay đổi. Hãy tải lại danh sách.',true);
+ if(!confirm('Hủy riêng lượt cân '+fmt(current.value)+' kg? Tổng cân, số lượt và trừ bì sẽ tự tính lại; các lượt khác vẫn giữ nguyên.'))return;
+ const button=document.querySelector('[data-cancel-entry="'+CSS.escape(entryId)+'"],[data-cancel-kiosk="'+CSS.escape(entryId)+'"]');if(button)button.disabled=true;
  try{
-  const previous=active.length>1?active[active.length-2]:null;
-  const entryRef=doc(db,'waste_weigh_entries',entryId),batchRef=doc(db,'waste_weigh_batches',batch.id);
+  const entryRef=doc(db,'waste_weigh_entries',entryId),batchRef=doc(db,'waste_weigh_batches',current.batchId);
   await runTransaction(db,async tx=>{
    const [entrySnap,batchSnap]=await Promise.all([tx.get(entryRef),tx.get(batchRef)]);
    if(!entrySnap.exists()||!batchSnap.exists())throw Error('Không tìm thấy lượt cân hoặc lô cân.');
    const e=entrySnap.data(),b=batchSnap.data();
-   if(b.status!=='pending'||b.lastEntryId!==entryId||e.voidedAt)throw Error('Lô đã thay đổi hoặc phê duyệt; không thể hủy.');
-   let prevSnap=null;if(previous)prevSnap=await tx.get(doc(db,'waste_weigh_entries',previous.id));
-   if(previous&&(!prevSnap?.exists()||prevSnap.data().voidedAt||prevSnap.data().batchId!==batch.id))throw Error('Không xác định được lượt cân trước đó. Hãy tải lại.');
+   if(b.status!=='pending'||e.voidedAt||e.batchId!==current.batchId)throw Error('Lô đã thay đổi hoặc được phê duyệt; không thể hủy.');
    const value=Number(e.value),tare=Number(e.tare||0),gross=round(Number(b.gross)-value),nextTare=round(Number(b.tare||0)-tare),count=Number(b.count)-1;
    if(!Number.isFinite(value)||value<=0||gross<-.001||nextTare<-.001||count<0)throw Error('Dữ liệu tổng hợp không hợp lệ.');
+   let nextLast=b.lastEntryId;
+   if(b.lastEntryId===entryId){
+    const remaining=entries.filter(x=>!x.voidedAt&&x.id!==entryId).sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))||((b.createdAt?.nanoseconds||0)-(a.createdAt?.nanoseconds||0)));
+    nextLast=remaining[0]?.id||null;
+   }
    tx.update(entryRef,{voidedAt:serverTimestamp(),voidedBy:user.uid});
-   tx.update(batchRef,{gross:Math.max(0,gross),count,tare:Math.max(0,nextTare),lastEntryId:previous?previous.id:null,updatedAt:serverTimestamp()});
+   tx.update(batchRef,{gross:Math.max(0,gross),count,tare:Math.max(0,nextTare),lastEntryId:nextLast,lastVoidedEntryId:entryId,updatedAt:serverTimestamp()});
   });
   await loadCurrent();
-  toast('Đã hủy lượt cân cuối cùng '+fmt(last.value)+' kg. Lịch sử được giữ lại.');return true;
+  if(may('waste_weigh')&&!kiosk)await loadPending();
+  toast('Đã hủy riêng lượt cân '+fmt(current.value)+' kg. Các lượt khác được giữ nguyên; lịch sử vẫn lưu dấu đã hủy.');return true;
  }catch(e){toast('Không hủy được lượt cân: '+e.message,true);if(button)button.disabled=false;return false}
-}
-async function cancelCurrentSession(){
- const id=batchId();
- if(!id||!category)return toast('Chưa chọn loại rác để hủy lượt cân.',true);
- if(!confirm('HỦY TOÀN BỘ LƯỢT CÂN HIỆN TẠI? Các lần cân thuộc ngày và loại rác đang chọn sẽ được đánh dấu đã hủy, không tính vào tổng. Thao tác không thể tự hoàn tác.'))return;
- $('cancelSession').disabled=true;
- try{
-  if(!isStaff()){
-   const key=guestMode?'guest':'staff';
-   if(key==='guest')writeGuestQueue(readGuestQueue().filter(x=>x.batchId!==id));
-   else return toast('Cần đăng nhập tài khoản có quyền cân để hủy dữ liệu chính thức.',true);
-   recentWeights.splice(0,recentWeights.length,...readGuestQueue().filter(x=>x.batchId===id).map(x=>({time:x.date+' · Tạm lưu',name:x.name,group:x.group,value:x.value})).reverse());
-   renderKioskHistory();$('weightInput').value='';$('qrTare').value='';toast('Đã hủy lượt cân tạm trên thiết bị.');showQueue();return;
-  }
-  if(readQueue().some(x=>x.batchId===id)){
-   const synced=await flushQueue(true);if(!synced||readQueue().some(x=>x.batchId===id))throw Error('Chưa đồng bộ được các lượt cân. Dữ liệu vẫn được giữ nguyên; thử lại sau.');
-  }
-  await loadCurrent();
-  if(!batch||batch.status!=='pending')throw Error('Chỉ có thể hủy lô đang chờ duyệt. Lô đã duyệt/từ chối được bảo toàn.');
-  let guard=0;
-  while(entries.some(x=>!x.voidedAt)){
-   if(++guard>300)throw Error('Đã chạm giới hạn an toàn 300 lượt.');
-   const active=entries.filter(x=>!x.voidedAt),last=active[active.length-1];
-   const ok=await cancelLastWeight(last.id,false);if(!ok)throw Error('Không hủy được lượt cuối. Các lượt còn lại được giữ nguyên.');
-  }
-  $('weightInput').value='';$('qrTare').value='';$('qrHasTare').checked=false;updateQrTareVisibility();
-  toast('Đã hủy toàn bộ lượt cân của loại/ngày đang chọn. Lịch sử vẫn được lưu dấu đã hủy.');
-  await loadCurrent();if(may('waste_weigh')&&!kiosk)await loadPending();
- }catch(e){toast('Không thể hủy toàn bộ lượt cân: '+e.message,true)}
- finally{$('cancelSession').disabled=false}
 }
 async function addWeight(){
  if(submitting)return;
@@ -394,7 +393,7 @@ $('day').value=today();await loadCurrent()}
   if(current.length>=300)throw Error('Bộ nhớ tạm đã có 300 lượt. Hãy đăng nhập và đồng bộ trước khi nhập thêm.');
   const record={id:crypto.randomUUID().replace(/-/g,''),batchId:date+'_'+item.code,date,code:item.code,name:item.name,group:item.group,value:round(value),tare:round(tare)};
   if(guestMode)writeGuestQueue([...current,record]);else writeQueue([...current,record]);
-  recentWeights.unshift({time:new Date().toLocaleTimeString('vi-VN'),name:item.name,group:item.group,value:record.value});
+  recentWeights.unshift({id:record.id,batchId:record.batchId,time:new Date().toLocaleTimeString('vi-VN'),name:item.name,group:item.group,value:record.value});
   if(recentWeights.length>100)recentWeights.length=100;
   renderKioskHistory();
   $('weightInput').value='';$('qrTare').value='';
@@ -623,7 +622,6 @@ $('refresh').onclick=async()=>{const saved=await flushQueue(true);if(saved&&may(
 window.addEventListener('online',()=>flushQueue());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushQueue()});
 $('copyUrl').onclick=async()=>{try{await navigator.clipboard.writeText(qrUrl());toast('Đã sao chép liên kết QR.')}catch{toast(qrUrl())}};
-$('cancelSession').onclick=cancelCurrentSession;
 $('addWeight').onclick=addWeight;$('weightInput').onkeydown=e=>{if(e.key==='Enter')addWeight()};
 $('guestCommit').onclick=async()=>{if(!readGuestQueue().length)return;try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('Chưa đăng nhập. Các lượt cân vẫn chỉ lưu tạm trên thiết bị và chưa được lưu vào hệ thống website.',true)}};
 $('saveTare').onclick=saveTare;$('saveCatalog').onclick=saveCatalog;

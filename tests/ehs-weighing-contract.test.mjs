@@ -219,13 +219,16 @@ test('Finishing a weighing session refreshes the pending approval list after Fir
  assert.doesNotMatch(app,/await loadCurrent\(\);if\(role==='admin'\)await loadPending\(\)/);
 });
 
-test('Live weighing screen offers whole-session cancellation on desktop, kiosk and guest, with compact mobile layout',()=>{
- assert.match(page,/id="cancelSession"/);
- assert.match(app,/async function cancelCurrentSession\(\)/);
- assert.match(app,/writeGuestQueue\(readGuestQueue\(\)\.filter\(x=>x\.batchId!==id\)\)/);
- assert.match(app,/while\(entries\.some\(x=>!x\.voidedAt\)\)/);
- assert.match(app,/cancelLastWeight\(last\.id,false\)/);
- assert.match(app,/entries=rows\.docs\.map/);
- assert.match(page,/body\.qr-entry #cancelSession\{background:#fff0f1/);
- assert.match(page,/body\.qr-entry #session\{height:auto;min-height:100svh/);
+test('Any individual saved weighing row can be cancelled without voiding other entries',()=>{
+ assert.doesNotMatch(page,/id="cancelSession"/);
+ assert.match(page,/id="kioskHistoryRows"/);
+ assert.match(page,/<th>Thao tác<\/th>/);
+ assert.match(app,/async function cancelSavedEntry\(entryId\)/);
+ assert.match(app,/data-cancel-entry=/);
+ assert.match(app,/data-cancel-kiosk=/);
+ assert.match(app,/lastVoidedEntryId:entryId/);
+ assert.match(app,/writeQueue\(queued\.filter\(x=>x\.id!==entryId\)\)/);
+ assert.match(rules,/lastVoidedEntryId/);
+ assert.match(rules,/getAfter\([\s\S]*?lastVoidedEntryId == entryId/);
+ assert.match(app,/syncKioskHistoryFromEntries\(\)/);
 });
