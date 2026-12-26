@@ -88,3 +88,14 @@ test('Current waste-type figures and pending approvals are separate, ordered pan
  assert.match(app,/item\.className='pending-batch-card'/);
  assert.match(app,/label\.className='pending-batch-label'/);
 });
+
+test('Weighing summary displays every batch status, highlights pending rows and sorts newest first',()=>{
+ assert.match(page,/<th>Trạng thái<\/th>/);
+ assert.match(app,/summary-status-pending/);
+ assert.match(app,/summary-status-approved/);
+ assert.match(app,/summary-status-weighing/);
+ assert.match(app,/summary-row-pending/);
+ assert.match(app,/stamp\(b\.updatedAt\)-stamp\(a\.updatedAt\)/);
+ assert.match(app,/statusInfo\(x\.status\)/);
+ assert.match(app,/colspan="10"/);
+});
