@@ -65,14 +65,6 @@ jobs:
           node --check public/wwtp/ehs-auth-guard.js
           node --check public/weighing/weighing.js
           node --check scripts/deploy-ehs-rules-rest.mjs
-          node --experimental-default-type=module --test tests/ehs-finance.test.mjs
-          node --experimental-default-type=module --test tests/ehs-ui.test.mjs
-          node --test tests/firestore-rules.test.mjs
-          node --test tests/ehs-public.test.mjs
-          node --test tests/ehs-qr-finance.test.mjs
-          node --test tests/ehs-permissions.test.mjs
-          node --test tests/ehs-journal-filters.test.mjs
-          node --test tests/ehs-wwtp-hub.test.mjs
       - name: Test EHS application contracts
         run: |
           node --experimental-default-type=module --test tests/ehs-finance.test.mjs
