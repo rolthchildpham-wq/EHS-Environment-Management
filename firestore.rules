@@ -367,6 +367,7 @@ service cloud.firestore {
   }
 
   // Public snapshots are explicitly published by an admin; private records remain restricted.
+  // Public snapshots are explicitly published by an admin; private records remain restricted.
   match /public_reports/{year} {
     allow get: if admin() || resource.data.get('published', false) == true;
     allow list: if false;
@@ -382,7 +383,8 @@ service cloud.firestore {
         && request.resource.data.categories is list
         && request.resource.data.categories.size() <= 100
         && request.resource.data.updatedBy == request.auth.uid)
-      || (year.matches('^[0-9]{4}        && request.resource.data.keys().hasOnly(['published','year','monthly','water','green','updatedAt'])
+      || (year.matches('^[0-9]{4}$')
+        && request.resource.data.keys().hasOnly(['published','year','monthly','water','green','updatedAt'])
         && request.resource.data.year == year
         && request.resource.data.monthly is list
         && request.resource.data.water is list
