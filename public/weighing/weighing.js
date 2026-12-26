@@ -599,7 +599,13 @@ async function saveCatalog(){
 $('day').value=today();
 // Render the QR kiosk immediately from the URL; do not wait for Firebase Auth restoration.
 setOptions();
-$('category').onchange=async()=>{category=$('category').value;syncCategoryControls();showQr();if(category)await loadCurrent()};
+$('category').onchange=async()=>{
+ const nextCode=$('category').value;
+ if(!await persistBeforeTypeSwitch(nextCode)){$('category').value=category;return}
+ category=nextCode;syncCategoryControls();showQr();
+ if(category)await loadCurrent();
+ else{batch=null;entries=[];renderTotals();$('kioskType').textContent='Chưa chọn loại rác';$('selectedType').textContent=''}
+};
 
 const normalizeType=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
 function showTypeSuggestions(){
@@ -619,6 +625,30 @@ function showTypeSuggestions(){
  if(!matches.length)box.textContent='Không tìm thấy loại rác phù hợp.';
 }
 $('typeSearch').oninput=showTypeSuggestions;
+async function persistBeforeTypeSwitch(nextCode){
+ if(!category||category===nextCode)return true;
+ if(isStaff()&&readQueue().length){
+  const saved=await flushQueue(true);
+  if(!saved){toast('Chưa thể đổi loại: lượt cân cũ chưa đồng bộ. Dữ liệu vẫn được giữ.',true);return false}
+  if(may('waste_weigh')&&!compactKiosk){try{await loadPending()}catch(e){toast('Đã lưu lượt cân nhưng chưa tải được danh sách chờ duyệt: '+e.message,true)}}
+ }
+ return true;
+}
+async function finishWeighing(){
+ const previous=byCategory()?.name||'loại rác hiện tại';
+ if(isStaff()&&readQueue().length){
+  const saved=await flushQueue(true);
+  if(!saved){toast('Chưa thể kết thúc: các lượt cân chưa đồng bộ. Dữ liệu vẫn được giữ trên thiết bị.',true);return}
+ }
+ if(isStaff()&&may('waste_weigh')&&!compactKiosk){try{await loadPending()}catch(e){toast('Đã lưu lượt cân nhưng chưa tải được danh sách chờ duyệt: '+e.message,true)}}
+ category='';batch=null;entries=[];
+ $('category').value='';$('dialogCategory').value='';
+ params.delete('type');params.delete('name');params.delete('group');
+ const query=params.toString();history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash);
+ syncCategoryControls();showQr();renderTotals();
+ $('kioskType').textContent='Chưa chọn loại rác';$('selectedType').textContent='';
+ toast('Đã kết thúc lượt cân '+previous+'. Dữ liệu đã được lưu/chờ phê duyệt. Hãy chọn loại rác để bắt đầu lượt mới.');
+}
 function openTypeDialog(){ $('dialogCategory').value=category;$('typeSearch').value='';showTypeSuggestions();$('typeDialog').showModal();$('typeSearch').focus(); }
 $('changeType').onclick=openTypeDialog;
 $('kioskChangeType').onclick=openTypeDialog;
@@ -630,9 +660,16 @@ $('applyType').onclick=async()=>{
  const tare=raw===''?0:Number(raw);
  if(!Number.isFinite(tare)||tare<0||tare>100000)return toast('Khối lượng trừ bì không hợp lệ.',true);
  $('qrHasTare').checked=$('dialogHasTare').checked;$('qrTare').value=raw;updateQrTareVisibility();
- const previousType=byCategory()?.name||'loại cân hiện tại';const previousCode=category;category=$('dialogCategory').value;$('category').value=category;syncCategoryControls();params.set('type',category);history.replaceState(null,'','?'+params.toString());$('typeDialog').close();showQr();await loadCurrent();if(previousCode!==category)toast('Đã kết thúc lượt cân '+previousType+' và chuyển sang '+(byCategory()?.name||'loại mới')+'.')};
-$('day').onchange=loadCurrent;$('refresh').textContent='Kết thúc lượt cân / đổi loại';
-$('refresh').onclick=async()=>{const saved=await flushQueue(true);if(saved&&may('waste_weigh')&&!compactKiosk){try{await loadPending()}catch(e){toast('Đã kết thúc lượt cân nhưng chưa tải được danh sách chờ duyệt: '+e.message,true)}}openTypeDialog()};
+ const nextCode=$('dialogCategory').value;
+ if(!await persistBeforeTypeSwitch(nextCode))return;
+ const previousType=byCategory()?.name||'loại cân hiện tại';const previousCode=category;
+ category=nextCode;$('category').value=category;syncCategoryControls();
+ params.set('type',category);const query=params.toString();history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash);
+ $('typeDialog').close();showQr();await loadCurrent();
+ if(previousCode&&previousCode!==category)toast('Đã tự lưu/kết thúc lượt cân '+previousType+' trước khi chuyển sang '+(byCategory()?.name||'loại mới')+'.')
+};
+$('day').onchange=loadCurrent;$('refresh').textContent='KẾT THÚC LƯỢT CÂN';
+$('refresh').onclick=finishWeighing;
 window.addEventListener('online',()=>flushQueue());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushQueue()});
 $('copyUrl').onclick=async()=>{try{await navigator.clipboard.writeText(qrUrl());toast('Đã sao chép liên kết QR.')}catch{toast(qrUrl())}};
