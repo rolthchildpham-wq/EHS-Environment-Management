@@ -43,7 +43,7 @@ body.qr-entry>header,body.qr-entry #staff,body.qr-entry #admin{display:none!impo
 body.qr-entry.kiosk-ready main>section:first-child{display:none!important}
 body.qr-entry #session{min-height:100dvh;height:100dvh;border:0;border-radius:0;box-shadow:none;padding:clamp(12px,3vw,32px);display:flex;flex-direction:column;justify-content:flex-start;gap:clamp(8px,1.5vh,16px);overflow:hidden}
 body.qr-entry #kioskHeader{display:flex;gap:16px;justify-content:space-between;align-items:center;font-size:clamp(17px,4vw,26px);font-weight:800}
-body.qr-entry #kioskChangeType{width:auto;min-width:105px}
+body.qr-entry #kioskChangeType,body.qr-entry #guestCommit{width:auto;min-width:105px;min-height:44px}\nbody.qr-entry #guestCommit{background:#087e80}
 body.qr-entry #weighDetail,body.qr-entry .advanced-only{display:none!important}
 body.qr-entry #session>.row{display:block;margin:0!important}
 body.qr-entry #weightInput{font-size:clamp(40px,12vw,84px);height:clamp(75px,17vh,140px);border:3px solid #087e80;letter-spacing:1px}
@@ -94,7 +94,7 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 <div id="qrCode"></div><p class="muted">Dán mã QR tại vị trí cân. Sau lần đăng nhập đầu tiên, Firebase lưu phiên trên chính trình duyệt; không dùng IP để nhận diện người nhập.</p>
 <button id="copyUrl" class="secondary">Sao chép liên kết QR</button>
 </section>
-<section id="session" hidden><div id="kioskHeader"><span id="kioskType">Đang tải loại rác…</span><button id="kioskChangeType" type="button" class="secondary">Đổi loại</button></div><h2 class="advanced-only">2. Nhập khối lượng liên tục</h2>
+<section id="session" hidden><div id="kioskHeader"><span id="kioskType">Đang tải loại rác…</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="guestCommit" type="button" hidden>Đăng nhập để ghi nhận Firebase</button><button id="kioskChangeType" type="button" class="secondary">Đổi loại</button></div></div><h2 class="advanced-only">2. Nhập khối lượng liên tục</h2>
 <div class="row"><label class="advanced-only">Ngày cân<input type="date" id="day"></label><label>Khối lượng cân (kg)<input type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="Ví dụ: 25.5" id="weightInput"></label></div>
 <div class="row" id="qrTareRow" style="margin-top:8px"><label style="display:flex;align-items:center;gap:8px"><input id="qrHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì cho lượt cân này</label><label id="qrTareField" hidden>Trừ bì của lượt cân (kg, bỏ trống = 0)<input id="qrTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label></div>
 <div class="row" style="margin-top:12px"><button id="addWeight">+ Lưu lần cân, tiếp tục nhập</button><button class="secondary advanced-only" id="refresh">Tải lại số liệu</button></div>
@@ -126,5 +126,5 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 </section>
 </main>
 <dialog id="typeDialog"><h2>Đổi loại rác</h2><label>Tìm loại rác<input id="typeSearch" type="search" placeholder="Nhập tên, nhóm hoặc mã loại rác..." autocomplete="off"></label><p id="typeSearchCount" class="muted" role="status"></p><div id="typeSuggestions" role="listbox" aria-label="Danh sách loại rác gợi ý" style="max-height:min(45dvh,360px);overflow-y:auto;overscroll-behavior:contain;border:1px solid #dce8ec;border-radius:10px;margin-top:8px"></div><label style="display:none">Chọn loại<select id="dialogCategory"></select></label><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input id="dialogHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì</label><label id="dialogTareField" hidden>Khối lượng trừ bì cho loại/ngày (kg, bỏ trống = 0)<input id="dialogTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label><div class="row" style="margin-top:16px"><button id="applyType">OK · Chuyển loại</button><button id="cancelType" class="secondary">Hủy</button></div></dialog>
-<script type="module" src="./weighing.js?v=20261226cancel1"></script>
+<script type="module" src="./weighing.js?v=20261226guest1"></script>
 </body></html>
