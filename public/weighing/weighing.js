@@ -30,9 +30,12 @@ document.body.classList.toggle('qr-entry',kiosk);
 installI18n();
 let syncing=false,nextRetryAt=0,submitting=false,retryHandle=null,quotaFailures=0;
 const storageKey=()=>user?'ehs-weigh-pending-v1:'+user.uid:null;
+const guestStorageKey='ehs-weigh-guest-draft-v1';
 const readQueue=()=>{try{const rows=JSON.parse(localStorage.getItem(storageKey())||'[]');return Array.isArray(rows)?rows:[]}catch{return []}};
+const readGuestQueue=()=>{try{const rows=JSON.parse(localStorage.getItem(guestStorageKey)||'[]');return Array.isArray(rows)?rows:[]}catch{return []}};
 function writeQueue(items){localStorage.setItem(storageKey(),JSON.stringify(items))}
-function showQueue(){const n=readQueue().length;$('pendingSync').textContent=n?`${n} lượt đã lưu tạm trên máy, CHƯA đồng bộ Firebase. Không xóa dữ liệu trình duyệt.`:''}
+function writeGuestQueue(items){localStorage.setItem(guestStorageKey,JSON.stringify(items))}
+function showQueue(){const n=readQueue().length,g=readGuestQueue().length;$('pendingSync').textContent=g?`⚠ ${g} lượt cân đang CHỈ LƯU TẠM TRÊN THIẾT BỊ. Chưa ghi Firebase. Nếu thoát/xóa dữ liệu trình duyệt trước khi đăng nhập, các lượt này sẽ mất.`:n?`${n} lượt đã lưu tạm trên máy, CHƯA đồng bộ Firebase. Không xóa dữ liệu trình duyệt.`:'';$('guestCommit').hidden=!kiosk||g===0||isStaff()}
 
 const feedback=(msg,error=false)=>{ $('status').textContent=msg;$('status').classList.toggle('warn',error)};
 const toast=(msg,error=false)=>{$('saveMessage').textContent=msg;$('saveMessage').classList.toggle('warn',error)};
@@ -45,12 +48,13 @@ function setOptions(){
  const list=catalog.map(c=>'<option value="'+escape(c.code)+'">'+escape(c.name+' ('+c.group+')')+'</option>').join('');
  $('category').innerHTML=list;$('dialogCategory').innerHTML=list;
  const fromQr=params.get('type');
+ if(kiosk&&fromQr&&/^[a-z0-9-]{2,60}$/.test(fromQr)&&!catalog.some(c=>c.code===fromQr))catalog=[...catalog,{code:fromQr,name:(params.get('name')||fromQr).slice(0,150),group:(params.get('group')||'').slice(0,60)}];
  category=catalog.some(c=>c.code===fromQr)?fromQr:(catalog.some(c=>c.code===category)?category:catalog[0]?.code||'');
  $('category').value=category;$('dialogCategory').value=category;
  renderCatalogRows(catalog);
  showQr();
 }
-function qrUrl(){const url=new URL(location.href);url.search='';url.searchParams.set('type',category);return url.toString()}
+function qrUrl(){const url=new URL(location.href);url.search='';url.searchParams.set('type',category);const item=byCategory();if(item){url.searchParams.set('name',item.name);url.searchParams.set('group',item.group)}return url.toString()}
 function showQr(){
  $('selectedType').textContent=byCategory()?.name||'';
  $('kioskType').textContent=byCategory()?.name||'Chọn loại rác';
@@ -60,11 +64,13 @@ function showQr(){
 }
 function isStaff(){return !!user&&!!role&&may('waste_weigh')}
 function refreshVisibility(){
- $('staff').hidden=!isStaff();$('session').hidden=!isStaff();$('admin').hidden=role!=='admin';$('pendingApproval').hidden=role!=='admin';$('weighSummary').hidden=!isStaff()||kiosk;
+ const guestKiosk=kiosk&&!isStaff();
+ $('staff').hidden=!isStaff();$('session').hidden=!(isStaff()||guestKiosk);$('admin').hidden=role!=='admin';$('pendingApproval').hidden=role!=='admin';$('weighSummary').hidden=!isStaff()||kiosk;
  $('login').hidden=!!user;$('logout').hidden=!user;
- $('account').textContent=user?(user.email+' · '+(role||'chưa cấp quyền')):'Chưa đăng nhập EHS';
+ $('account').textContent=user?(user.email+' · '+(role||'chưa cấp quyền')):guestKiosk?'Chế độ khách · Chưa đăng nhập':'Chưa đăng nhập EHS';
  document.body.classList.toggle('kiosk-ready',kiosk&&isStaff());
- $('addWeight').textContent=kiosk?'OK':' + Lưu lần cân, tiếp tục nhập';
+ $('addWeight').textContent=kiosk?'OK · Lưu tạm':' + Lưu lần cân, tiếp tục nhập';
+ $('guestCommit').hidden=!guestKiosk||readGuestQueue().length===0;
 }
 async function loadCatalog(){
  try{
@@ -277,7 +283,7 @@ async function cancelLastWeight(entryId){
 }
 async function addWeight(){
  if(submitting)return;
- if(!isStaff())return toast('Chưa có quyền nhập cân',true);
+ if(!isStaff()&&!kiosk)return toast('Vui lòng đăng nhập để nhập cân.',true);
  if(kiosk&&$('day').value!==today()){
 $('day').value=today();await loadCurrent()}
  const raw=$('weightInput').value.trim(),value=Number(raw),item=byCategory(),date=$('day').value;
@@ -288,18 +294,18 @@ $('day').value=today();await loadCurrent()}
  if(batch?.status&&batch.status!=='pending')return toast('Lô cân đã khóa, cần chọn ngày hoặc loại khác.',true);
  submitting=true;$('addWeight').disabled=true;
  try{
-  const current=readQueue();
-  if(current.length>=300)throw Error('Bộ nhớ tạm đã có 300 lượt. Phải đồng bộ trước khi nhập thêm.');
-  const entryRef=doc(collection(db,'waste_weigh_entries'));
-  const record={id:entryRef.id,batchId:date+'_'+item.code,date,code:item.code,name:item.name,group:item.group,value:round(value),tare:round(tare)};
-  writeQueue([...current,record]);
+  const guestMode=!isStaff();
+  const current=guestMode?readGuestQueue():readQueue();
+  if(current.length>=300)throw Error('Bộ nhớ tạm đã có 300 lượt. Hãy đăng nhập và đồng bộ trước khi nhập thêm.');
+  const record={id:crypto.randomUUID().replace(/-/g,''),batchId:date+'_'+item.code,date,code:item.code,name:item.name,group:item.group,value:round(value),tare:round(tare)};
+  if(guestMode)writeGuestQueue([...current,record]);else writeQueue([...current,record]);
   recentWeights.unshift({time:new Date().toLocaleTimeString('vi-VN'),name:item.name,group:item.group,value:record.value});
   if(recentWeights.length>100)recentWeights.length=100;
   renderKioskHistory();
   $('weightInput').value='';$('qrTare').value='';
-  toast('Đã ghi tạm '+fmt(value)+' kg. '+(Date.now()<nextRetryAt?'Firebase còn vượt quota, CHƯA đồng bộ.':'Đang đồng bộ…'),Date.now()<nextRetryAt);
+  if(guestMode)toast('Đã lưu tạm '+fmt(value)+' kg trên thiết bị. Chưa ghi Firebase. Đăng nhập khi cần ghi nhận chính thức.',true);
+  else{toast('Đã ghi tạm '+fmt(value)+' kg. '+(Date.now()<nextRetryAt?'Firebase còn vượt quota, CHƯA đồng bộ.':'Đang đồng bộ…'),Date.now()<nextRetryAt);void flushQueue()}
   showQueue();$('weightInput').focus();
-  void flushQueue();
  }catch(e){toast('Không ghi được lượt cân: '+e.message+'. Số đang nhập được giữ nguyên.',true)}
  finally{submitting=false;$('addWeight').disabled=batch?.status==='approved';$('weightInput').focus()}
 }
@@ -483,6 +489,7 @@ window.addEventListener('online',()=>flushQueue());
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)flushQueue()});
 $('copyUrl').onclick=async()=>{try{await navigator.clipboard.writeText(qrUrl());toast('Đã sao chép liên kết QR.')}catch{toast(qrUrl())}};
 $('addWeight').onclick=addWeight;$('weightInput').onkeydown=e=>{if(e.key==='Enter')addWeight()};
+$('guestCommit').onclick=async()=>{if(!readGuestQueue().length)return;try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')toast('Chưa đăng nhập. Các lượt cân vẫn chỉ lưu tạm trên thiết bị và chưa gửi Firebase.',true)}};
 $('saveTare').onclick=saveTare;$('saveCatalog').onclick=saveCatalog;
 $('catalogAdd').onclick=()=>{const row=addCatalogRow();row.querySelector('[data-catalog-field="name"]').focus();catalogStatus('Có dòng mới chưa lưu.')};
 $('login').onclick=async()=>{try{await setPersistence(auth,browserLocalPersistence);await signInWithPopup(auth,new GoogleAuthProvider())}catch(e){feedback('Đăng nhập lỗi: '+e.message,true)}};
@@ -494,7 +501,10 @@ else{
  auth=getAuth(app);db=getFirestore(app);
  onAuthStateChanged(auth,async u=>{
   const now=++revision;user=u;role=null;refreshVisibility();
-  if(!u)return feedback('Hãy đăng nhập Google bằng tài khoản EHS được cấp quyền.');
+  if(!u){
+   if(kiosk){const code=params.get('type')||'',name=params.get('name'),group=params.get('group');category=code||category;if(code&&name&&!catalog.some(x=>x.code===code))catalog=[...catalog,{code,name:name.slice(0,150),group:(group||'').slice(0,60)}];setOptions();refreshVisibility();$('day').value=today();batch=null;entries=[];renderTotals();showQueue();feedback('Chế độ khách: lượt cân chỉ lưu trên thiết bị. Đăng nhập khi cần ghi nhận Firebase.',true);$('weightInput').focus();return;}
+   refreshVisibility();return feedback('Hãy đăng nhập Google bằng tài khoản EHS được cấp quyền.');
+  }
   try{
    feedback('Đang xác minh quyền EHS…');
    const member=await resolveMember(db,u);if(now!==revision)return;
@@ -503,6 +513,7 @@ else{
    if(!isStaff())return feedback('Tài khoản không có quyền cân rác. Liên hệ Admin.',true);
    await loadCatalog();if(now!==revision)return;
    await loadCurrent();if(!kiosk)await loadPending();
+   const guestDraft=readGuestQueue();if(guestDraft.length){const existing=readQueue(),known=new Set(existing.map(x=>x.id));writeQueue([...existing,...guestDraft.filter(x=>!known.has(x.id))]);writeGuestQueue([]);toast('Đã chuyển '+guestDraft.length+' lượt cân tạm vào hàng chờ ghi nhận. Đang đồng bộ Firebase…');}
    showQueue();if(readQueue().length)await flushQueue(true);
    if(kiosk)$('weightInput').focus();
    feedback('Đã xác minh tài khoản EHS. Lượt cân được lưu ngay vào Firestore.');
