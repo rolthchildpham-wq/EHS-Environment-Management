@@ -67,7 +67,7 @@ function showQr(){
 function isStaff(){return !!user&&!!role&&(String(role).toLowerCase()==='admin'||may('waste_weigh'))}
 function refreshVisibility(){
  const guestKiosk=kiosk&&!isStaff();
- $('staff').hidden=!isStaff();$('session').hidden=!(isStaff()||guestKiosk);$('admin').hidden=role!=='admin';$('pendingApproval').hidden=role!=='admin';$('weighSummary').hidden=!isStaff()||kiosk;
+ $('staff').hidden=!isStaff();$('session').hidden=!(isStaff()||guestKiosk);$('admin').hidden=role!=='admin';$('pendingApproval').hidden=!may('waste_weigh');$('weighSummary').hidden=!isStaff()||kiosk;
  $('login').hidden=!!user;$('logout').hidden=!user;
  $('account').textContent=user?(user.email+' · '+(role||'chưa cấp quyền')):guestKiosk?'Chế độ khách · Chưa đăng nhập':'Chưa đăng nhập EHS';
  document.body.classList.toggle('kiosk-ready',kiosk&&isStaff());
@@ -225,7 +225,7 @@ $('summaryTareSave').onclick=async()=>{
    tx.update(ref,{tare,updatedAt:serverTimestamp()});
   });
   toast('Đã lưu trừ bì '+fmt(tare)+' kg cho '+b.name+'.');
-  await loadSummary();if(id===batchId())await loadCurrent();if(role==='admin')await loadPending();
+  await loadSummary();if(id===batchId())await loadCurrent();if(may('waste_weigh'))await loadPending();
  }catch(e){toast('Không lưu được trừ bì: '+e.message,true)}
  finally{$('summaryTareSave').disabled=false}
 };
@@ -269,13 +269,13 @@ async function loadSummary(){
   };
   $('summaryRows').innerHTML=rows.map(x=>{
    const state=statusInfo(x.status),rowClass=state.className==='pending'?'summary-row-pending':state.className==='approved'?'summary-row-approved':'';
-   return '<tr class="'+rowClass+'"><td class="summary-date-cell">'+escape(x.date||'—')+'</td><td>'+escape(x.group||'')+'</td><td>'+escape(x.name||'')+'</td><td class="summary-status-cell"><span class="summary-status-badge summary-status-'+state.className+'">'+state.label+'</span></td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td><td>'+(role==='admin'&&state.className==='pending'?'<button type="button" class="primary" data-summary-approve="'+escape(x.id)+'">Phê duyệt</button>':'—')+'</td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="11"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>';
+   return '<tr class="'+rowClass+'"><td class="summary-date-cell">'+escape(x.date||'—')+'</td><td>'+escape(x.group||'')+'</td><td>'+escape(x.name||'')+'</td><td class="summary-status-cell"><span class="summary-status-badge summary-status-'+state.className+'">'+state.label+'</span></td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td><td>'+(may('waste_weigh')&&state.className==='pending'?'<button type="button" class="primary" data-summary-approve="'+escape(x.id)+'">Phê duyệt</button>':'—')+'</td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="11"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>';
   }).join('')||'<tr><td colspan="10">Không có dữ liệu phù hợp.</td></tr>';
   document.querySelectorAll('[data-summary-code]').forEach(button=>button.onclick=()=>selectSummaryType(button.dataset.summaryCode));
   document.querySelectorAll('[data-summary-view]').forEach(button=>button.onclick=()=>viewSummaryEntries(button.dataset.summaryView));
   document.querySelectorAll('[data-summary-approve]').forEach(button=>button.onclick=async()=>{
    const id=button.dataset.summaryApprove,row=summaryBatches.find(x=>x.id===id);
-   if(!row||row.status!=='pending'||role!=='admin')return toast('Lô không còn ở trạng thái chờ duyệt.',true);
+   if(!row||row.status!=='pending'||!may('waste_weigh'))return toast('Lô không còn ở trạng thái chờ duyệt.',true);
    if(!confirm('Phê duyệt lô '+row.date+' / '+row.name+'? Dữ liệu ròng sẽ được đưa vào Nhật ký EHS.'))return;
    button.disabled=true;
    try{
@@ -386,7 +386,7 @@ async function saveTare(){
 }
 let pendingCursor=null;
 async function loadPending(nextPage=false){
- if(role!=='admin')return;
+ if(!may('waste_weigh'))return;
  // Keep the query index-free until the composite index is deployed and READY.
  const clauses=[where('status','==','pending')];
  if(nextPage&&pendingCursor)clauses.push(startAfter(pendingCursor));

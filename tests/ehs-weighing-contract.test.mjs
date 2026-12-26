@@ -124,10 +124,10 @@ test('Hub QR opens a real guest kiosk, current readings auto-refresh, and reload
  assert.doesNotMatch(page,/class="secondary advanced-only" id="refresh"/);
 });
 
-test('Admin pending approvals load even in guest QR kiosk and summary rows expose a direct approve action',()=>{
- assert.match(app,/await loadCurrent\(\);if\(role==='admin'\)await loadPending\(\)/);
+test('Editor and Admin with waste_weigh permission can load and approve pending batches',()=>{
+ assert.match(app,/await loadCurrent\(\);if\(may\('waste_weigh'\)\)await loadPending\(\)/);
  assert.match(app,/data-summary-approve/);
- assert.match(app,/role==='admin'&&state\.className==='pending'/);
- assert.match(app,/status:'approved',net:round\(x\.gross-x\.tare\),reviewedBy:user\.uid/);
+ assert.match(app,/may\('waste_weigh'\)&&state\.className==='pending'/);
+ assert.match(app,/status:'approved',net:round\(x\.gross-x\.tare\),reviewedBy:user\.uid/);\n assert.match(app,/if\(!may\('waste_weigh'\)\)return;/);\n assert.match(app,/\$\('pendingApproval'\)\.hidden=!may\('waste_weigh'\)/);\n assert.match(rules,/allowed\('waste_weigh'\)[\s\S]*?request\.resource\.data\.status == 'approved'/);
  assert.match(page,/<th>Phê duyệt<\/th>/);
 });

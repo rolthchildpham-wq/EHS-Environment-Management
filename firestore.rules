@@ -507,7 +507,7 @@ service cloud.firestore {
               && !get(/databases/$(database)/documents/waste_weigh_entries/$(request.resource.data.lastEntryId)).data.keys().hasAny(['voidedAt']))
       )
     ) || (
-      admin()
+      allowed('waste_weigh')
       && resource.data.status == 'pending'
       && request.resource.data.status == 'approved'
       && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
