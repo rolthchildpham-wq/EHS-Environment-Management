@@ -91,10 +91,10 @@ test('Current waste-type figures and pending approvals are separate, ordered pan
 
 test('Weighing summary displays every batch status, highlights pending rows and sorts newest first',()=>{
  assert.match(page,/<th>Trạng thái<\/th>/);
- assert.match(app,/summary-status-pending/);
- assert.match(app,/summary-status-approved/);
- assert.match(app,/summary-status-weighing/);
- assert.match(app,/summary-row-pending/);
+ assert.match(page,/summary-status-pending/);
+ assert.match(page,/summary-status-approved/);
+ assert.match(page,/summary-status-weighing/);
+ assert.match(page,/summary-row-pending/);
  assert.match(app,/stamp\(b\.updatedAt\)-stamp\(a\.updatedAt\)/);
  assert.match(app,/statusInfo\(x\.status\)/);
  assert.match(app,/colspan="10"/);
