@@ -543,7 +543,7 @@ service cloud.firestore {
             : request.resource.data.lastEntryId == resource.data.lastEntryId))
       )
     ) || (
-      allowed('waste_weigh')
+      allowed('review_approve')
       && resource.data.status == 'pending'
       && request.resource.data.status == 'approved'
       && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
