@@ -38,7 +38,7 @@ const readGuestQueue=()=>{try{const rows=JSON.parse(sessionStorage.getItem(guest
 function writeQueue(items){localStorage.setItem(storageKey(),JSON.stringify(items))}
 function writeGuestQueue(items){sessionStorage.setItem(guestStorageKey,JSON.stringify(items))}
 const GUEST_NOTICE='Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.';
-function showQueue(){const n=readQueue().length,g=readGuestQueue().length;$('pendingSync').textContent=kiosk&&!user&&guestMode?GUEST_NOTICE:n?`${n} lượt cân đang chờ lưu vào hệ thống website. Không xóa dữ liệu trình duyệt.`:'';$('guestCommit').hidden=!kiosk||g===0||isStaff()}
+function showQueue(){const n=readQueue().length,g=readGuestQueue().length;$('pendingSync').textContent=kiosk&&!user&&guestMode?GUEST_NOTICE:n?`${n} lượt cân đang chờ lưu vào hệ thống website. Không xóa dữ liệu trình duyệt.`:'';$('guestCommit').hidden=!kiosk||!guestMode||g===0||isStaff()}
 
 const feedback=(msg,error=false)=>{ $('status').textContent=msg;$('status').classList.toggle('warn',error)};
 const toast=(msg,error=false)=>{$('saveMessage').textContent=msg;$('saveMessage').classList.toggle('warn',error)};
