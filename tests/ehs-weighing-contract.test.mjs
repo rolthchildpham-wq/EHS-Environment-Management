@@ -31,7 +31,7 @@ test('QR entry is a minimal full-viewport kiosk and resets after each OK',()=>{
  assert.match(page,/body\.qr-entry #session\{min-height:100dvh/);
  assert.match(page,/body\.qr-entry #weighDetail,body\.qr-entry \.advanced-only\{display:none!important\}/);
  assert.match(app,/const kiosk=params\.has\('type'\)/);
- assert.match(app,/\$\('addWeight'\)\.textContent=kiosk\?'OK'/);
+ assert.match(app,/\$\('addWeight'\)\.textContent=kiosk\?'OK · Lưu tạm'/);
  assert.match(app,/\$\('weightInput'\)\.value=''/);
  assert.match(app,/void flushQueue\(\)/);
 });
@@ -57,4 +57,17 @@ test('Admin waste types use an Excel-style table instead of pipe-delimited texta
  assert.match(app,/function renderCatalogRows\(/);
  assert.match(app,/new Set\(next\.map\(x=>x\.code\)\)/);
  assert.match(app,/setDoc\(doc\(db,'settings','waste_weigh_catalog'\)/);
+});
+
+test('QR guest weighing stays local until an authorized login explicitly submits it',()=>{
+ assert.match(page,/id="guestCommit"/);
+ assert.match(page,/Đăng nhập để ghi nhận Firebase/);
+ assert.match(app,/const guestStorageKey='ehs-weigh-guest-draft-v1'/);
+ assert.match(app,/sessionStorage\.setItem\(guestStorageKey/);
+ assert.match(app,/if\(guestMode\)writeGuestQueue\(\[\.\.\.current,record\]\);else writeQueue/);
+ assert.match(app,/if\(guestMode\)toast\('Đã lưu tạm/);
+ assert.match(app,/signInWithPopup\(auth,new GoogleAuthProvider\(\)\)/);
+ assert.match(app,/const guestDraft=readGuestQueue\(\)/);
+ assert.match(app,/loadCatalog\(\).*?const guestDraft/s);
+ assert.match(app,/catalog\.some\(c=>c\.code===x\.code\)/);
 });
