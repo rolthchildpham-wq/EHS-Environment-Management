@@ -128,7 +128,7 @@ test('Hub QR routes through session-aware choice while direct QR remains a real 
  assert.match(app,/onSnapshot\(doc\(db,'waste_weigh_batches',id\)/);
  assert.match(app,/onSnapshot\(query\(collection\(db,'waste_weigh_entries'/);
  assert.match(page,/class="secondary" id="refresh">Kết thúc lượt cân \/ đổi loại/);
- assert.match(app,/\$\('refresh'\)\.onclick=async\(\)=>\{await flushQueue\(true\);openTypeDialog\(\)\}/);
+ assert.match(app,/\$\('refresh'\)\.onclick=async\(\)=>\{const saved=await flushQueue\(true\);if\(saved&&may\('waste_weigh'\)&&!kiosk\)\{try\{await loadPending\(\)\}/);
  assert.match(page,/@keyframes ehsWarningBlink/);
  assert.doesNotMatch(page,/class="secondary advanced-only" id="refresh"/);
 });
@@ -214,7 +214,7 @@ test('Pending approval batches remain one compact horizontal row without wrappin
 
 test('Finishing a weighing session refreshes the pending approval list after Firebase sync for every authorized reviewer',()=>{
  assert.match(app,/\$\('refresh'\)\.onclick=async\(\)=>\{const saved=await flushQueue\(true\);if\(saved&&may\('waste_weigh'\)&&!kiosk\)\{try\{await loadPending\(\)\}/);
- assert.match(app,/await loadCurrent\(\);\s*const guestDraft=readGuestQueue\(\)/);
+ assert.match(app,/await loadCurrent\(\);if\(may\('waste_weigh'\)&&!kiosk\)await loadPending\(\);\s*const guestDraft=readGuestQueue\(\)/);
  assert.match(app,/if\(may\('waste_weigh'\)&&!kiosk\)await loadPending\(\)/);
  assert.doesNotMatch(app,/await loadCurrent\(\);if\(role==='admin'\)await loadPending\(\)/);
 });
