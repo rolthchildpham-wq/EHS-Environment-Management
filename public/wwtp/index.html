@@ -3610,10 +3610,13 @@ body.pid-immersive-open{overflow:hidden!important}
         for(const attr of attrs){
           if(!el.hasAttribute(attr))continue;
           const key='i18nOriginal'+attr.replace(/(^|-)([a-z])/g,(_,p,c)=>c.toUpperCase());
-          if(!el.dataset[key])el.dataset[key]=el.getAttribute(attr);
+          const translatedKey=key+'Translated';
+          const current=el.getAttribute(attr);
+          if(!el.dataset[key]||current!==el.dataset[translatedKey])el.dataset[key]=current;
           const original=el.dataset[key];
           const translated=state.lang==='vi'?original:(WWTP_ATTRIBUTE_TRANSLATIONS[original]?.[state.lang]||original);
-          if(el.getAttribute(attr)!==translated)el.setAttribute(attr,translated);
+          el.dataset[translatedKey]=translated;
+          if(current!==translated)el.setAttribute(attr,translated);
         }
       });
     }

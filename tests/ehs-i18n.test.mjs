@@ -45,6 +45,7 @@ test('WWTP SCADA translates HTML attributes and confirmation dialogs on language
  assert.match(wwtp,/function installWwtpDialogTranslations\(\)/);
  assert.match(wwtp,/WWTP_DIALOG_TRANSLATIONS\[String\(message\)\]/);
  assert.match(wwtp,/applyWwtpAttributeTranslations\(\);\s*observeWwtpAttributes\(\);\s*installWwtpDialogTranslations\(\);/);
+ assert.match(wwtp,/const translatedKey=key\+'Translated'/);
 });
 test('All application modules use one shared i18n module instance',()=>{
  const version='20261226i18n6';
