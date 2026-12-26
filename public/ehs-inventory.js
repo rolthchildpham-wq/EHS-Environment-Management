@@ -53,12 +53,10 @@ function updateItemHint(){
 }
 async function load(){
  if(!db||!user||!role)return;
- const [cs,ts]=await Promise.all([
-  getDocs(query(collection(db,'inventory_catalog'),limit(1000))),
-  getDocs(query(collection(db,'operations'),where('kind','in',['stock_in','stock_out']),limit(5000)))
- ]);
- catalog=cs.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>String(a.code).localeCompare(String(b.code)));
- transactions=ts.docs.map(d=>({id:d.id,...d.data()})).filter(x=>x.code&&x.date&&Number.isFinite(Number(x.quantity)));
+ const snap=await getDocs(query(collection(db,'operations'),where('kind','in',['stock_catalog','stock_in','stock_out']),limit(5000)));
+ const rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+ catalog=rows.filter(x=>x.kind==='stock_catalog').map(x=>({id:x.id,code:x.code,name:x.name,spec:x.spec||'',unit:x.unit||'',safetyStock:Number(x.previous||0),group:x.group||'',category:categoryOf(x.group),unitPrice:Number(x.price||0),openingQty:Number(x.quantity||0)})).sort((a,b)=>String(a.code).localeCompare(String(b.code)));
+ transactions=rows.filter(x=>['stock_in','stock_out'].includes(x.kind)&&x.code&&x.date&&Number.isFinite(Number(x.quantity)));
  render();
 }
 function parseCatalogWorkbook(book,fileName){
@@ -90,7 +88,12 @@ async function importCatalog(){
   $('invImportPreview').textContent='Tìm thấy '+parsed.items.length+' mã vật tư. Tồn đầu kỳ lấy từ cột “Tồn đầu 2025” của sheet 收发存. '+parsed.warnings.join(' ');
   if(!confirm('Cập nhật '+parsed.items.length+' mã vật tư vào danh mục? Giao dịch nhập/xuất hiện có không bị thay đổi.'))return;
   const batch=writeBatch(db),now=serverTimestamp();
-  parsed.items.forEach(x=>batch.set(doc(db,'inventory_catalog',x.code),{...x,createdBy:user.uid,createdAt:now,updatedBy:user.uid,updatedAt:now},{merge:true}));
+  parsed.items.forEach(x=>batch.set(doc(db,'operations','inventory_catalog_'+x.code),{
+   date:'2025-01-01',kind:'stock_catalog',quantity:x.openingQty,unit:x.unit,name:x.name,code:x.code,spec:x.spec,
+   previous:x.safetyStock,price:x.unitPrice,group:x.group,note:'Danh mục từ 编码中心; tồn đầu kỳ từ 收发存.',
+   sourceSheet:'编码中心',sourceRow:x.sourceRow,sourceFile:'Inventory Catalog',year:2025,
+   importId:'inventory-catalog-'+x.code,createdBy:user.uid,createdAt:now,updatedBy:user.uid,updatedAt:now
+  },{merge:true}));
   await batch.commit();
   await load();
   status('Đã cập nhật '+parsed.items.length+' mã vật tư. Không ghi đè hoặc xóa giao dịch nhập/xuất.');
