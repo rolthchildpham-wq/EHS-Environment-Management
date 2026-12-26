@@ -1406,6 +1406,8 @@ Object.assign(dictionary,{
  "Danh mục cần đối chiếu đúng với tệp Google Sheets nguồn trước khi sử dụng chính thức.":{en:"Verify the catalog against the source Google Sheets file before official use.",zh:"正式使用前，请先核对类别目录与来源 Google Sheets 文件一致。"}
 });
 
+Object.assign(dictionary,{"Quý":{en:"Quarter",zh:"季度"}});
+
 let active='vi';
 const originals=new WeakMap();
 const runtimeTranslations=new Map();
