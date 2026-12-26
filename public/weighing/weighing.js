@@ -269,10 +269,11 @@ async function loadSummary(){
   };
   $('summaryRows').innerHTML=rows.map(x=>{
    const state=statusInfo(x.status),rowClass=state.className==='pending'?'summary-row-pending':state.className==='approved'?'summary-row-approved':'';
-   return '<tr class="'+rowClass+'"><td class="summary-date-cell">'+escape(x.date||'—')+'</td><td>'+escape(x.group||'')+'</td><td>'+escape(x.name||'')+'</td><td class="summary-status-cell"><span class="summary-status-badge summary-status-'+state.className+'">'+state.label+'</span></td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td><td>'+(may('waste_weigh')&&state.className==='pending'?'<button type="button" class="primary" data-summary-approve="'+escape(x.id)+'">Phê duyệt</button>':'—')+'</td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="11"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>';
+   return '<tr class="'+rowClass+'"><td class="summary-date-cell">'+escape(x.date||'—')+'</td><td>'+escape(x.group||'')+'</td><td>'+escape(x.name||'')+'</td><td class="summary-status-cell"><span class="summary-status-badge summary-status-'+state.className+'">'+state.label+'</span></td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td><td>'+(may('waste_weigh')&&state.className==='pending'?'<button type="button" class="primary" data-summary-approve="'+escape(x.id)+'">Phê duyệt</button>':'—')+'</td><td>'+(role==='admin'?'<button type="button" class="secondary" data-summary-delete="'+escape(x.id)+'">Xóa</button>':'—')+'</td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="12"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>';
   }).join('')||'<tr><td colspan="10">Không có dữ liệu phù hợp.</td></tr>';
   document.querySelectorAll('[data-summary-code]').forEach(button=>button.onclick=()=>selectSummaryType(button.dataset.summaryCode));
   document.querySelectorAll('[data-summary-view]').forEach(button=>button.onclick=()=>viewSummaryEntries(button.dataset.summaryView));
+  document.querySelectorAll('[data-summary-delete]').forEach(button=>button.onclick=()=>deleteWeighBatch(button.dataset.summaryDelete));
   document.querySelectorAll('[data-summary-approve]').forEach(button=>button.onclick=async()=>{
    const id=button.dataset.summaryApprove,row=summaryBatches.find(x=>x.id===id);
    if(!row||row.status!=='pending'||!may('waste_weigh'))return toast('Lô không còn ở trạng thái chờ duyệt.',true);
@@ -385,6 +386,28 @@ async function saveTare(){
  }catch(e){toast('Không lưu được bao bì: '+e.message,true)}
 }
 let pendingCursor=null;
+async function deleteWeighBatch(id){
+ if(role!=='admin')return toast('Chỉ Admin mới được xóa dữ liệu cân.',true);
+ const row=summaryBatches.find(x=>x.id===id)||batches.find(x=>x.id===id);
+ const label=row?(row.date+' · '+row.name):id;
+ if(!confirm('XÓA VĨNH VIỄN lô cân '+label+'? Toàn bộ '+(row?.count||'')+' lượt chi tiết sẽ bị xóa. Thao tác không thể hoàn tác.'))return;
+ try{
+  const details=await getDocs(query(collection(db,'waste_weigh_entries'),where('batchId','==',id)));
+  const docs=details.docs;
+  for(let offset=0;offset<docs.length;offset+=450){
+   const part=writeBatch(db);
+   docs.slice(offset,offset+450).forEach(item=>part.delete(item.ref));
+   await part.commit();
+  }
+  const removeBatch=writeBatch(db);
+  removeBatch.delete(doc(db,'waste_weigh_batches',id));
+  await removeBatch.commit();
+  pendingCursor=null;
+  toast('Đã xóa lô cân '+label+' và '+docs.length+' lượt chi tiết.');
+  await Promise.all([loadSummary(),loadPending()]);
+  if(id===batchId())await loadCurrent();
+ }catch(error){toast('Xóa chưa hoàn tất: '+error.message+'. Hãy tải lại danh sách và kiểm tra lô trước khi thử lại.',true)}
+}
 async function loadPending(nextPage=false){
  if(!may('waste_weigh'))return;
  // Keep the query index-free until the composite index is deployed and READY.
@@ -426,7 +449,12 @@ async function loadPending(nextPage=false){
     await loadPending();await loadCurrent();toast('Đã phê duyệt. Dữ liệu ròng được liên kết với Nhật ký EHS.');
    }catch(e){toast('Duyệt thất bại: '+e.message,true);button.disabled=false}
   };
-  item.append(label,tareRow,button);$('pending').append(item);
+  item.append(label,tareRow,button);
+  if(role==='admin'){
+   const remove=document.createElement('button');remove.type='button';remove.className='secondary';remove.textContent='Xóa dữ liệu';remove.style.marginTop='8px';
+   remove.onclick=()=>deleteWeighBatch(b.id);item.append(remove);
+  }
+  $('pending').append(item);
  }
  if(!batches.length)$('pending').textContent=nextPage?'Đã hết lô chờ duyệt.':'Không có lô đang chờ duyệt.';
  if(pendingCursor){const more=document.createElement('button');more.type='button';more.className='secondary';more.textContent='Xem 100 lô tiếp theo';more.onclick=()=>loadPending(true);$('pending').append(more)}
