@@ -253,7 +253,7 @@ async function loadApprovedWasteWeighing(){
   date:x.date,kind:'waste',value:x.net,unit:'kg',name:x.name,
   note:'QR cân rác • '+x.group+' • '+x.count+' lượt • cân '+x.gross+' kg • bao bì '+x.tare+' kg',
   source:'qr-weigh-approved'
- }),_source:'waste_weigh_batches',_id:x.id})).filter(valid));
+ }),code:x.code||x.wasteCode||'',_source:'waste_weigh_batches',_id:x.id})).filter(valid));
 }
 
 async function reviews(){
