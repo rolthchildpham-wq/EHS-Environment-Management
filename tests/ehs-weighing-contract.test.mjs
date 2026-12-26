@@ -97,7 +97,7 @@ test('Weighing summary displays every batch status, highlights pending rows and 
  assert.match(page,/summary-row-pending/);
  assert.match(app,/stamp\(b\.updatedAt\)-stamp\(a\.updatedAt\)/);
  assert.match(app,/statusInfo\(x\.status\)/);
- assert.match(app,/colspan="11"/);
+ assert.match(app,/colspan="12"/);
 });
 
 test('EHS Hub always exposes QR weighing as a guest-accessible third destination',()=>{
@@ -133,4 +133,17 @@ test('Editor and Admin with waste_weigh permission can load and approve pending 
  assert.match(app,/\$\('pendingApproval'\)\.hidden=!may\('waste_weigh'\)/);
  assert.match(rules,/allowed\('waste_weigh'\)[\s\S]*?request\.resource\.data\.status == 'approved'/);
  assert.match(page,/<th>Phê duyệt<\/th>/);
+});
+
+test('Only Admin can permanently delete weighing batches and their detail entries',()=>{
+ assert.match(app,/async function deleteWeighBatch\(id\)/);
+ assert.match(app,/if\(role!=='admin'\)return toast\('Chỉ Admin mới được xóa dữ liệu cân\.'/);
+ assert.match(app,/collection\(db,'waste_weigh_entries'\),where\('batchId','==',id\)/);
+ assert.match(app,/docs\.slice\(offset,offset\+450\)\.forEach\(item=>part\.delete\(item\.ref\)\)/);
+ assert.match(app,/removeBatch\.delete\(doc\(db,'waste_weigh_batches',id\)\)/);
+ assert.match(app,/data-summary-delete/);
+ assert.match(app,/if\(role==='admin'\)\{/);
+ assert.match(rules,/match \/waste_weigh_entries\/\{entryId\}[\s\S]*?allow delete: if admin\(\);/);
+ assert.match(rules,/match \/waste_weigh_batches\/\{batchId\}[\s\S]*?allow delete: if admin\(\);/);
+ assert.match(page,/<th>Xóa \(Admin\)<\/th>/);
 });
