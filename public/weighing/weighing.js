@@ -195,6 +195,20 @@ $('summaryTareSave').onclick=async()=>{
  }catch(e){toast('Không lưu được trừ bì: '+e.message,true)}
  finally{$('summaryTareSave').disabled=false}
 };
+async function viewSummaryEntries(id){
+ const row=summaryBatches.find(x=>x.id===id),detail=$('summary-detail-'+id);
+ if(!row||!detail)return;
+ const opening=detail.hidden;
+ detail.hidden=!opening;
+ if(!opening)return;
+ const content=detail.querySelector('.summary-entry-content');
+ content.textContent='Đang tải chi tiết các lượt cân…';
+ try{
+  const result=await getDocs(query(collection(db,'waste_weigh_entries'),where('batchId','==',id),limit(500)));
+  const items=result.docs.map((snap,i)=>({id:snap.id,...snap.data()})).sort((a,b)=>(a.createdAt?.seconds||0)-(b.createdAt?.seconds||0));
+  content.innerHTML='<div class="summary-detail-heading"><strong>'+escape(row.date)+' · '+escape(row.name)+'</strong><span>'+items.length+' lượt · Tổng '+fmt(row.gross)+' kg</span></div><div class="summary-detail-scroll"><table><thead><tr><th>STT</th><th>Thời gian</th><th>Khối lượng (kg)</th><th>Trừ bì lượt (kg)</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escape(x.createdAt?.toDate?.()?.toLocaleString('vi-VN')||'—')+'</td><td>'+fmt(x.value)+'</td><td>'+fmt(x.tare||0)+'</td></tr>').join('')+'</tbody></table></div>'+(items.length?'':'<p class="muted">Không tìm thấy chi tiết lượt cân cho lô này.</p>');
+ }catch(error){content.textContent='Không tải được chi tiết lượt cân: '+error.message}
+}
 async function loadSummary(){
  if(!isStaff()||kiosk)return;
  const status=$('summaryStatus'),button=$('summaryLoad');button.disabled=true;
@@ -214,9 +228,10 @@ async function loadSummary(){
    row.count+=Number(x.count)||0;row.gross+=Number(x.gross)||0;row.tare+=Number(x.tare)||0;
    groups.set(key,row);
   }
-  const rows=[...groups.values()].sort((a,b)=>a.group.localeCompare(b.group,'vi')||a.name.localeCompare(b.name,'vi'));
-  $('summaryRows').innerHTML=rows.map(x=>'<tr><td>'+escape(x.group)+'</td><td>'+escape(x.name)+'</td><td>'+fmt(x.count)+'</td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td></tr>').join('')||'<tr><td colspan="7">Không có dữ liệu phù hợp.</td></tr>';
+  const rows=summaryBatches.slice().sort((a,b)=>b.date.localeCompare(a.date)||String(a.group).localeCompare(String(b.group),'vi')||String(a.name).localeCompare(String(b.name),'vi'));
+  $('summaryRows').innerHTML=rows.map(x=>'<tr><td class="summary-date-cell">'+escape(x.date)+'</td><td>'+escape(x.group)+'</td><td>'+escape(x.name)+'</td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="9"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>').join('')||'<tr><td colspan="9">Không có dữ liệu phù hợp.</td></tr>';
   document.querySelectorAll('[data-summary-code]').forEach(button=>button.onclick=()=>selectSummaryType(button.dataset.summaryCode));
+  document.querySelectorAll('[data-summary-view]').forEach(button=>button.onclick=()=>viewSummaryEntries(button.dataset.summaryView));
   const gross=rows.reduce((a,x)=>a+x.gross,0),tare=rows.reduce((a,x)=>a+x.tare,0);
   $('summaryTotal').textContent='Tổng cân: '+fmt(gross)+' kg · Trừ bao bì: '+fmt(tare)+' kg · Ròng: '+fmt(Math.max(0,round(gross-tare)))+' kg';
   status.textContent='Đã thống kê '+result.size+' lô trong kỳ; '+rows.length+' loại/nhóm phù hợp. Bao gồm lô chưa duyệt.';
