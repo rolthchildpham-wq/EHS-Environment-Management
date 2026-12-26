@@ -97,7 +97,7 @@ test('Weighing summary displays every batch status, highlights pending rows and 
  assert.match(page,/summary-row-pending/);
  assert.match(app,/stamp\(b\.updatedAt\)-stamp\(a\.updatedAt\)/);
  assert.match(app,/statusInfo\(x\.status\)/);
- assert.match(app,/colspan="10"/);
+ assert.match(app,/colspan="11"/);
 });
 
 test('EHS Hub always exposes QR weighing as a guest-accessible third destination',()=>{
@@ -122,4 +122,12 @@ test('Hub QR opens a real guest kiosk, current readings auto-refresh, and reload
  assert.match(app,/\$\('refresh'\)\.onclick=async\(\)=>\{await flushQueue\(true\);openTypeDialog\(\)\}/);
  assert.match(page,/@keyframes ehsWarningBlink/);
  assert.doesNotMatch(page,/class="secondary advanced-only" id="refresh"/);
+});
+
+test('Admin pending approvals load even in guest QR kiosk and summary rows expose a direct approve action',()=>{
+ assert.match(app,/await loadCurrent\(\);if\(role==='admin'\)await loadPending\(\)/);
+ assert.match(app,/data-summary-approve/);
+ assert.match(app,/role==='admin'&&state\.className==='pending'/);
+ assert.match(app,/status:'approved',net:round\(x\.gross-x\.tare\),reviewedBy:user\.uid/);
+ assert.match(page,/<th>Phê duyệt<\/th>/);
 });
