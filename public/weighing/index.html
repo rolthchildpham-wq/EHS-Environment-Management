@@ -78,10 +78,9 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
  body.qr-entry #qrTareRow{display:grid;grid-template-columns:1fr;gap:7px;margin-top:0!important;padding:10px 12px;background:#fff;border:1px solid #d7e4e8;border-radius:12px}
  body.qr-entry #qrTareRow label{font-size:14px}
  body.qr-entry #session>.row:has(#addWeight){grid-template-columns:1fr 1fr;gap:8px;margin-top:0!important}
- body.qr-entry #addWeight,body.qr-entry #refresh,body.qr-entry #cancelSession{min-height:48px;padding:10px 8px;font-size:14px;line-height:1.2}
+ body.qr-entry #addWeight,body.qr-entry #refresh{min-height:48px;padding:10px 8px;font-size:14px;line-height:1.2}
  body.qr-entry #addWeight{grid-column:1/-1;font-size:17px;min-height:54px}
  body.qr-entry #refresh{background:#e1edf0;color:#17495a}
- body.qr-entry #cancelSession{background:#fff0f1;color:#a21e2c;border:1px solid #efc2c7}
  body.qr-entry #kioskNotices{order:4;max-height:none;margin:0;padding:8px 10px;background:#fff;border:1px solid #dce8ec;border-radius:10px}
  body.qr-entry #kioskHistory{order:5;min-height:170px;padding-top:10px}
  body.qr-entry #kioskHistory .history-scroll{max-height:32svh}
@@ -208,5 +207,5 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 </section>
 </main>
 <dialog id="typeDialog"><h2>Đổi loại rác</h2><label>Tìm loại rác<input id="typeSearch" type="search" placeholder="Nhập tên, nhóm hoặc mã loại rác..." autocomplete="off"></label><p id="typeSearchCount" class="muted" role="status"></p><div id="typeSuggestions" role="listbox" aria-label="Danh sách loại rác gợi ý" style="max-height:min(45dvh,360px);overflow-y:auto;overscroll-behavior:contain;border:1px solid #dce8ec;border-radius:10px;margin-top:8px"></div><label style="display:none">Chọn loại<select id="dialogCategory"><option value="">-- Chọn nhóm / loại rác --</option></select></label><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input id="dialogHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì</label><label id="dialogTareField" hidden>Khối lượng trừ bì cho loại/ngày (kg, bỏ trống = 0)<input id="dialogTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label><div class="row" style="margin-top:16px"><button id="applyType">OK · Chuyển loại</button><button id="cancelType" class="secondary">Hủy</button></div></dialog>
-<script type="module" src="./weighing.js?v=20261226kiosk-save1"></script>
+<script type="module" src="./weighing.js?v=20261226report-cancel2"></script>
 </body></html>
