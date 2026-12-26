@@ -411,7 +411,15 @@ service cloud.firestore {
       && getAfter(/databases/$(database)/documents/waste_weigh_batches/$(request.resource.data.batchId)).data.status == 'pending'
       && getAfter(/databases/$(database)/documents/waste_weigh_batches/$(request.resource.data.batchId)).data.lastEntryId == entryId
       && getAfter(/databases/$(database)/documents/waste_weigh_batches/$(request.resource.data.batchId)).data.updatedAt == request.time;
-    allow update, delete: if false;
+    allow update: if allowed('waste_weigh')
+      && !resource.data.keys().hasAny(['voidedAt'])
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['voidedAt','voidedBy'])
+      && request.resource.data.voidedAt == request.time
+      && request.resource.data.voidedBy == request.auth.uid
+      && exists(/databases/$(database)/documents/waste_weigh_batches/$(resource.data.batchId))
+      && get(/databases/$(database)/documents/waste_weigh_batches/$(resource.data.batchId)).data.status == 'pending'
+      && get(/databases/$(database)/documents/waste_weigh_batches/$(resource.data.batchId)).data.lastEntryId == entryId;
+    allow delete: if false;
   }
   match /waste_weigh_batches/{batchId} {
     allow read: if canReadEhs();
@@ -472,6 +480,25 @@ service cloud.firestore {
           && request.resource.data.tare is number
           && request.resource.data.tare >= 0
           && request.resource.data.tare <= resource.data.gross)
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['gross','count','tare','lastEntryId','updatedAt'])
+          && resource.data.lastEntryId is string
+          && existsAfter(/databases/$(database)/documents/waste_weigh_entries/$(resource.data.lastEntryId))
+          && getAfter(/databases/$(database)/documents/waste_weigh_entries/$(resource.data.lastEntryId)).data.voidedAt == request.time
+          && getAfter(/databases/$(database)/documents/waste_weigh_entries/$(resource.data.lastEntryId)).data.voidedBy == request.auth.uid
+          && getAfter(/databases/$(database)/documents/waste_weigh_entries/$(resource.data.lastEntryId)).data.batchId == batchId
+          && request.resource.data.gross >= 0
+          && request.resource.data.gross >= resource.data.gross - getAfter(/databases/$(database)/documents/waste_weigh_entries/$(resource.data.lastEntryId)).data.value - 0.001
+          && request.resource.data.gross <= resource.data.gross - getAfter(/databases/$(database)/documents/waste_weigh_entries/$(resource.data.lastEntryId)).data.value + 0.001
+          && request.resource.data.count == resource.data.count - 1
+          && request.resource.data.tare >= 0
+          && request.resource.data.tare >= resource.data.tare - getAfter(/databases/$(database)/documents/waste_weigh_entries/$(resource.data.lastEntryId)).data.get('tare', 0) - 0.001
+          && request.resource.data.tare <= resource.data.tare - getAfter(/databases/$(database)/documents/waste_weigh_entries/$(resource.data.lastEntryId)).data.get('tare', 0) + 0.001
+          && (request.resource.data.count == 0
+            ? request.resource.data.lastEntryId == null && request.resource.data.gross == 0 && request.resource.data.tare == 0
+            : request.resource.data.lastEntryId is string
+              && exists(/databases/$(database)/documents/waste_weigh_entries/$(request.resource.data.lastEntryId))
+              && get(/databases/$(database)/documents/waste_weigh_entries/$(request.resource.data.lastEntryId)).data.batchId == batchId
+              && !get(/databases/$(database)/documents/waste_weigh_entries/$(request.resource.data.lastEntryId)).data.keys().hasAny(['voidedAt']))
       )
     ) || (
       admin()
