@@ -11,6 +11,8 @@ const actions=[
  ['wwtp_design','XLNT • Thiết kế bố cục P&ID','admin'],
  ['dashboard','Xem Tổng quan','view'],
  ['journal','Xem Nhật ký','view'],
+ ['inventory_view','Kho vật tư cây xanh & XLNT · Xem tồn và lịch sử','view'],
+ ['inventory_write','Kho vật tư cây xanh & XLNT · Lập phiếu và cập nhật danh mục','write'],
  ['waste_weigh','Nhập cân rác bằng QR và lưu bao bì','write'],
  ['qr_in','Nhập vật tư bằng QR','write'],
  ['qr_out','Xuất/sử dụng vật tư bằng QR','write'],
@@ -36,7 +38,7 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 export const may=action=>{if(action==='hub_view'||action.startsWith('wwtp_'))return Boolean(currentUser&&currentRole&&(currentRole==='admin'||matrix[currentRole]?.[action]===true));return currentRole==='admin'||Boolean(matrix[currentRole||'viewer']?.[action]===true)};
 export const rights=()=>JSON.parse(JSON.stringify(matrix));
 export function applyRights(){
- const page={portal:'hub_view',wwtp:'wwtp_view',dashboard:'dashboard',records:'journal',map:'map',import:'excel_import',reports:'reports',admin:'users_manage',compliance:'compliance'};
+ const page={portal:'hub_view',wwtp:'wwtp_view',dashboard:'dashboard',records:'journal',inventory:'inventory_view',map:'map',import:'excel_import',reports:'reports',admin:'users_manage',compliance:'compliance'};
  document.querySelectorAll('[data-tab]').forEach(btn=>{const key=page[btn.dataset.tab];btn.hidden=!!key&&!may(key)});
  const active=document.querySelector('[data-tab].active');
  if(active?.hidden){const next=[...document.querySelectorAll('[data-tab]')].find(x=>!x.hidden);next?.click()}
