@@ -90,7 +90,7 @@ function refreshVisibility(){
  $('account').textContent=user?(user.email+' · '+(role||'chưa cấp quyền')):guestKiosk?'Chế độ khách · Chưa đăng nhập':'Chưa đăng nhập EHS';
  document.body.classList.toggle('kiosk-ready',compactKiosk&&isStaff());
  syncCategoryControls();
- $('addWeight').textContent=kiosk?(isStaff()?'LƯU LƯỢT CÂN':'LƯU TẠM · GUEST'):' + Lưu lần cân, tiếp tục nhập';
+ $('addWeight').textContent=isStaff()?'LƯU LƯỢT CÂN':kiosk?'LƯU TẠM · GUEST':'LƯU LƯỢT CÂN';
  $('guestCommit').hidden=!guestKiosk||readGuestQueue().length===0;
 }
 async function loadPublicCatalog(){
