@@ -269,10 +269,27 @@ async function loadSummary(){
   };
   $('summaryRows').innerHTML=rows.map(x=>{
    const state=statusInfo(x.status),rowClass=state.className==='pending'?'summary-row-pending':state.className==='approved'?'summary-row-approved':'';
-   return '<tr class="'+rowClass+'"><td class="summary-date-cell">'+escape(x.date||'—')+'</td><td>'+escape(x.group||'')+'</td><td>'+escape(x.name||'')+'</td><td class="summary-status-cell"><span class="summary-status-badge summary-status-'+state.className+'">'+state.label+'</span></td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="10"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>';
+   return '<tr class="'+rowClass+'"><td class="summary-date-cell">'+escape(x.date||'—')+'</td><td>'+escape(x.group||'')+'</td><td>'+escape(x.name||'')+'</td><td class="summary-status-cell"><span class="summary-status-badge summary-status-'+state.className+'">'+state.label+'</span></td><td class="summary-count-cell">'+fmt(x.count)+'</td><td><button type="button" class="secondary summary-view-button" data-summary-view="'+escape(x.id)+'">Xem lượt</button></td><td>'+fmt(x.gross)+'</td><td>'+fmt(x.tare)+'</td><td>'+fmt(Math.max(0,round(x.gross-x.tare)))+'</td><td><button type="button" class="secondary" data-summary-code="'+escape(x.code)+'">Chọn / trừ bì</button></td><td>'+(role==='admin'&&state.className==='pending'?'<button type="button" class="primary" data-summary-approve="'+escape(x.id)+'">Phê duyệt</button>':'—')+'</td></tr><tr class="summary-entry-detail" id="summary-detail-'+escape(x.id)+'" hidden><td colspan="11"><div class="summary-entry-content">Đang chờ mở chi tiết lượt cân…</div></td></tr>';
   }).join('')||'<tr><td colspan="10">Không có dữ liệu phù hợp.</td></tr>';
   document.querySelectorAll('[data-summary-code]').forEach(button=>button.onclick=()=>selectSummaryType(button.dataset.summaryCode));
   document.querySelectorAll('[data-summary-view]').forEach(button=>button.onclick=()=>viewSummaryEntries(button.dataset.summaryView));
+  document.querySelectorAll('[data-summary-approve]').forEach(button=>button.onclick=async()=>{
+   const id=button.dataset.summaryApprove,row=summaryBatches.find(x=>x.id===id);
+   if(!row||row.status!=='pending'||role!=='admin')return toast('Lô không còn ở trạng thái chờ duyệt.',true);
+   if(!confirm('Phê duyệt lô '+row.date+' / '+row.name+'? Dữ liệu ròng sẽ được đưa vào Nhật ký EHS.'))return;
+   button.disabled=true;
+   try{
+    await runTransaction(db,async tx=>{
+     const ref=doc(db,'waste_weigh_batches',id),snap=await tx.get(ref);
+     if(!snap.exists()||snap.data().status!=='pending')throw Error('Lô đã được xử lý');
+     const x=snap.data();
+     if(!Number.isFinite(x.gross)||!Number.isFinite(x.tare)||x.tare<0||x.tare>x.gross||x.count<1)throw Error('Khối lượng không hợp lệ');
+     tx.update(ref,{status:'approved',net:round(x.gross-x.tare),reviewedBy:user.uid,reviewedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    });
+    await loadSummary();await loadPending();if(row.id===batchId())await loadCurrent();
+    toast('Đã phê duyệt lô '+row.name+'. Dữ liệu ròng đã được liên kết với Nhật ký EHS.');
+   }catch(error){toast('Phê duyệt thất bại: '+error.message,true);button.disabled=false}
+  });
   const gross=rows.reduce((a,x)=>a+x.gross,0),tare=rows.reduce((a,x)=>a+x.tare,0);
   $('summaryTotal').textContent='Tổng cân: '+fmt(gross)+' kg · Trừ bao bì: '+fmt(tare)+' kg · Ròng: '+fmt(Math.max(0,round(gross-tare)))+' kg';
   status.textContent='Đã thống kê '+result.size+' lô trong kỳ; '+rows.length+' lô phù hợp. Đã hiển thị trạng thái từng lô; dữ liệu mới nhất được xếp trên cùng.';
@@ -550,7 +567,7 @@ else{
    refreshVisibility();
    if(!isStaff())return feedback('Tài khoản không có quyền cân rác. Liên hệ Admin.',true);
    await loadCatalog();if(now!==revision)return;
-   await loadCurrent();if(!kiosk)await loadPending();
+   await loadCurrent();if(role==='admin')await loadPending();
    const guestDraft=readGuestQueue();if(guestDraft.length){const valid=guestDraft.filter(x=>catalog.some(c=>c.code===x.code)).map(x=>{const c=catalog.find(y=>y.code===x.code);return {...x,name:c.name,group:c.group}});const invalid=guestDraft.filter(x=>!catalog.some(c=>c.code===x.code));if(valid.length){const existing=readQueue(),known=new Set(existing.map(x=>x.id));writeQueue([...existing,...valid.filter(x=>!known.has(x.id))]);writeGuestQueue(invalid);toast('Đã xác thực danh mục và chuyển '+valid.length+' lượt cân vào hàng chờ ghi nhận. Đang đồng bộ Firebase…')}if(invalid.length)toast(invalid.length+' lượt chưa chuyển vì mã QR không còn trong danh mục Firebase. Dữ liệu vẫn được giữ tạm trên thiết bị.',true)}
    showQueue();if(readQueue().length)await flushQueue(true);
    if(kiosk)$('weightInput').focus();
