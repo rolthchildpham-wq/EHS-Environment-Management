@@ -127,8 +127,9 @@ test('Hub QR routes through session-aware choice while direct QR remains a real 
  assert.match(app,/params\.get\('guest'\)==='1'/);
  assert.match(app,/onSnapshot\(doc\(db,'waste_weigh_batches',id\)/);
  assert.match(app,/onSnapshot\(query\(collection\(db,'waste_weigh_entries'/);
- assert.match(page,/class="secondary" id="refresh">Kết thúc lượt cân \/ đổi loại/);
- assert.match(app,/\$\('refresh'\)\.onclick=async\(\)=>\{const saved=await flushQueue\(true\);if\(saved&&may\('waste_weigh'\)&&!kiosk\)\{try\{await loadPending\(\)\}/);
+ assert.match(page,/class="row weigh-actions"><button id="addWeight" disabled>LƯU LƯỢT CÂN<\/button><button id="refresh" type="button">KẾT THÚC LƯỢT CÂN<\/button>/);
+ assert.match(app,/\$\('refresh'\)\.onclick=finishWeighing/);
+ assert.match(app,/async function finishWeighing\(\)[\s\S]*?params\.delete\('type'\)[\s\S]*?category=''/);
  assert.match(page,/@keyframes ehsWarningBlink/);
  assert.doesNotMatch(page,/class="secondary advanced-only" id="refresh"/);
 });
@@ -213,9 +214,10 @@ test('Pending approval batches remain one compact horizontal row without wrappin
 
 
 test('Finishing a weighing session refreshes the pending approval list after Firebase sync for every authorized reviewer',()=>{
- assert.match(app,/\$\('refresh'\)\.onclick=async\(\)=>\{const saved=await flushQueue\(true\);if\(saved&&may\('waste_weigh'\)&&!kiosk\)\{try\{await loadPending\(\)\}/);
- assert.match(app,/await loadCurrent\(\);if\(may\('waste_weigh'\)&&!kiosk\)await loadPending\(\);\s*const guestDraft=readGuestQueue\(\)/);
- assert.match(app,/if\(may\('waste_weigh'\)&&!kiosk\)await loadPending\(\)/);
+ assert.match(app,/\$\('refresh'\)\.onclick=finishWeighing/);
+ assert.match(app,/async function finishWeighing\(\)[\s\S]*?const saved=await flushQueue\(true\)[\s\S]*?await loadPending\(\)/);
+ assert.match(app,/await loadCurrent\(\);if\(may\('waste_weigh'\)&&!compactKiosk\)await loadPending\(\);\s*const guestDraft=readGuestQueue\(\)/);
+ assert.match(app,/if\(may\('waste_weigh'\)&&!compactKiosk\)await loadPending\(\)/);
  assert.doesNotMatch(app,/await loadCurrent\(\);if\(role==='admin'\)await loadPending\(\)/);
 });
 
