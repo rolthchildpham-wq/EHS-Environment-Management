@@ -502,7 +502,7 @@ else{
  onAuthStateChanged(auth,async u=>{
   const now=++revision;user=u;role=null;refreshVisibility();
   if(!u){
-   if(kiosk){const code=params.get('type')||'',name=params.get('name'),group=params.get('group');category=code||category;if(code&&name&&!catalog.some(x=>x.code===code))catalog=[...catalog,{code,name:name.slice(0,150),group:(group||'').slice(0,60)}];setOptions();refreshVisibility();$('day').value=today();batch=null;entries=[];renderTotals();showQueue();feedback('Chế độ khách: lượt cân chỉ lưu trên thiết bị. Đăng nhập khi cần ghi nhận Firebase.',true);$('weightInput').focus();return;}
+   if(kiosk){const code=params.get('type')||'',name=params.get('name'),group=params.get('group');category=code||category;if(code&&name&&!catalog.some(x=>x.code===code))catalog=[...catalog,{code,name:name.slice(0,150),group:(group||'').slice(0,60)}];setOptions();refreshVisibility();$('day').value=today();batch=null;entries=[];recentWeights.splice(0,recentWeights.length,...readGuestQueue().slice(-100).reverse().map(x=>({time:x.date+' · Tạm lưu',name:x.name,group:x.group,value:x.value})));renderKioskHistory();renderTotals();showQueue();feedback('Chế độ khách: lượt cân chỉ lưu trên thiết bị. Đăng nhập khi cần ghi nhận Firebase.',true);$('weightInput').focus();return;}
    refreshVisibility();return feedback('Hãy đăng nhập Google bằng tài khoản EHS được cấp quyền.');
   }
   try{
