@@ -38,7 +38,7 @@ test('QR entry is a minimal full-viewport kiosk and resets after each OK',()=>{
  assert.match(page,/body\.qr-entry #session\{min-height:100dvh/);
  assert.match(page,/body\.qr-entry #weighDetail,body\.qr-entry \.advanced-only\{display:none!important\}/);
  assert.match(app,/const kiosk=params\.has\('type'\).*params\.get\('kiosk'\)==='1'/);
- assert.match(app,/\$\('addWeight'\)\.textContent=kiosk\?\(isStaff\(\)\?'LƯU LƯỢT CÂN':'LƯU TẠM · GUEST'\)/);
+ assert.match(app,/\$\('addWeight'\)\.textContent=isStaff\(\)\?'LƯU LƯỢT CÂN':kiosk\?'LƯU TẠM · GUEST':'LƯU LƯỢT CÂN'/);
  assert.match(app,/\$\('weightInput'\)\.value=''/);
  assert.match(app,/void flushQueue\(\)/);
 });
@@ -129,7 +129,7 @@ test('Hub QR routes through session-aware choice while direct QR remains a real 
  assert.match(app,/onSnapshot\(query\(collection\(db,'waste_weigh_entries'/);
  assert.match(page,/class="row weigh-actions"><button id="addWeight" disabled>LƯU LƯỢT CÂN<\/button><button id="refresh" type="button">KẾT THÚC LƯỢT CÂN<\/button>/);
  assert.match(app,/\$\('refresh'\)\.onclick=finishWeighing/);
- assert.match(app,/async function finishWeighing\(\)[\s\S]*?params\.delete\('type'\)[\s\S]*?category=''/);
+ assert.match(app,/async function finishWeighing\(\)[\s\S]*?category=''[\s\S]*?params\.delete\('type'\)/);
  assert.match(page,/@keyframes ehsWarningBlink/);
  assert.doesNotMatch(page,/class="secondary advanced-only" id="refresh"/);
 });
