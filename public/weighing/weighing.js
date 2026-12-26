@@ -601,10 +601,11 @@ $('day').value=today();
 setOptions();
 $('category').onchange=async()=>{
  const nextCode=$('category').value;
+ if(!nextCode&&category){await finishWeighing();return}
  if(!await persistBeforeTypeSwitch(nextCode)){$('category').value=category;return}
  category=nextCode;syncCategoryControls();showQr();
  if(category)await loadCurrent();
- else{batch=null;entries=[];renderTotals();$('kioskType').textContent='Chưa chọn loại rác';$('selectedType').textContent=''}
+ else{batch=null;entries=[];renderTotals();syncCategoryControls();$('kioskType').textContent='Chưa chọn loại rác';$('selectedType').textContent=''}
 };
 
 const normalizeType=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
@@ -643,13 +644,16 @@ async function finishWeighing(){
   if(!saved){toast('Chưa thể kết thúc: các lượt cân chưa đồng bộ. Dữ liệu vẫn được giữ trên thiết bị.',true);return}
  }
  if(isStaff()&&may('waste_weigh')&&!compactKiosk){try{await loadPending()}catch(e){toast('Đã lưu lượt cân nhưng chưa tải được danh sách chờ duyệt: '+e.message,true)}}
+ currentBatchUnsub?.();currentEntriesUnsub?.();currentBatchUnsub=null;currentEntriesUnsub=null;currentWatchId='';
  category='';batch=null;entries=[];
  $('category').value='';$('dialogCategory').value='';
  params.delete('type');params.delete('name');params.delete('group');
  const query=params.toString();history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash);
  showQr();renderTotals();syncCategoryControls();
  $('kioskType').textContent='Chưa chọn loại rác';$('selectedType').textContent='';
- toast('Đã kết thúc lượt cân '+previous+'. Dữ liệu đã được lưu/chờ phê duyệt. Hãy chọn loại rác để bắt đầu lượt mới.');
+ toast(isStaff()
+  ?'Đã kết thúc lượt cân '+previous+'. Dữ liệu đã được lưu/chờ phê duyệt. Hãy chọn loại rác để bắt đầu lượt mới.'
+  :'Đã kết thúc lượt cân '+previous+'. Các lượt khách vẫn được giữ tạm trên thiết bị; hãy đăng nhập để đồng bộ. Hãy chọn loại rác để bắt đầu lượt mới.');
 }
 function openTypeDialog(){ $('dialogCategory').value=category;$('typeSearch').value='';showTypeSuggestions();$('typeDialog').showModal();$('typeSearch').focus(); }
 $('changeType').onclick=openTypeDialog;
