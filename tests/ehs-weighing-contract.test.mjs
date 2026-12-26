@@ -71,3 +71,8 @@ test('QR guest weighing stays local until an authorized login explicitly submits
  assert.match(app,/loadCatalog\(\).*?const guestDraft/s);
  assert.match(app,/catalog\.some\(c=>c\.code===x\.code\)/);
 });
+
+test('Admin always retains waste weighing access regardless of editor permission matrix',()=>{
+ assert.match(app,/function isStaff\(\)\{return !!user&&!!role&&\(String\(role\)\.toLowerCase\(\)==='admin'\|\|may\('waste_weigh'\)\)\}/);
+ assert.match(app,/role=String\(member\?\.role\|\|'\'\)\.trim\(\)\.toLowerCase\(\)\|\|null/);
+});
