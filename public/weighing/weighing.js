@@ -19,11 +19,12 @@ const guestMode=params.has('type')||params.get('guest')==='1';
 const recentWeights=[];
 function renderKioskHistory(){
  const target=$('kioskHistoryRows');if(!target)return;
+ if(guestMode&&!recentWeights.length)recentWeights.push(...readGuestQueue().slice(-100).reverse().map(x=>({id:x.id,batchId:x.batchId,time:x.date+' · Tạm lưu',name:x.name,group:x.group,value:x.value})));
  let rows='';let lastGroup='';
  for(let i=0;i<recentWeights.length;i++){
   const x=recentWeights[i],group=(x.group||'')+' · '+x.name;
   if(group!==lastGroup){rows+='<tr class="history-group"><th colspan="5" style="background:#e7f2f4;text-align:left">'+escape(group)+'</th></tr>';lastGroup=group;}
-  rows+='<tr><td>'+(recentWeights.length-i)+'</td><td>'+escape(x.time)+'</td><td>'+escape(x.name)+'</td><td>'+fmt(x.value)+'</td><td>'+(x.voidedAt?'Đã hủy':(batch?.status==='pending'?'<button type="button" class="secondary" data-cancel-kiosk="'+escape(x.id)+'">Hủy lượt</button>':'—'))+'</td></tr>';
+  rows+='<tr><td>'+(recentWeights.length-i)+'</td><td>'+escape(x.time)+'</td><td>'+escape(x.name)+'</td><td>'+fmt(x.value)+'</td><td>'+(x.voidedAt?'Đã hủy':((batch?.status==='pending'||(!isStaff()&&guestMode))?'<button type="button" class="secondary" data-cancel-kiosk="'+escape(x.id)+'">Hủy lượt</button>':'—'))+'</td></tr>';
  }
  target.innerHTML=rows||'<tr><td colspan="5">Chưa có lượt cân trên thiết bị này</td></tr>';
  target.querySelectorAll('[data-cancel-kiosk]').forEach(button=>button.onclick=()=>cancelSavedEntry(button.dataset.cancelKiosk));
