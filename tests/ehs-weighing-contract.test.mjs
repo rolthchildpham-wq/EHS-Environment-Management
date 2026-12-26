@@ -118,7 +118,7 @@ test('Hub QR opens a real guest kiosk, current readings auto-refresh, and reload
  assert.match(app,/params\.get\('guest'\)==='1'/);
  assert.match(app,/onSnapshot\(doc\(db,'waste_weigh_batches',id\)/);
  assert.match(app,/onSnapshot\(query\(collection\(db,'waste_weigh_entries'/);
- assert.match(page,/id="refresh">Kết thúc lượt cân \/ đổi loại/);
+ assert.match(page,/class="secondary" id="refresh">Kết thúc lượt cân \/ đổi loại/);
  assert.match(app,/\$\('refresh'\)\.onclick=async\(\)=>\{await flushQueue\(true\);openTypeDialog\(\)\}/);
- assert.match(page,/@keyframes ehsWarningBlink/);
+ assert.match(page,/@keyframes ehsWarningBlink/);\n assert.doesNotMatch(page,/class="secondary advanced-only" id="refresh"/);
 });
