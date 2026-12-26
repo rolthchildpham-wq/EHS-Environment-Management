@@ -116,8 +116,8 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 /* Pending approval batches stay on one compact horizontal row. */
 #pending{display:grid;gap:8px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:3px}
 #pending .pending-batch-card{
- display:grid;grid-template-columns:minmax(220px,1fr) auto auto auto;
- align-items:center;gap:9px;padding:9px 11px;min-width:0;
+ display:grid;grid-template-columns:minmax(300px,1fr) 270px 132px 116px;
+ align-items:center;gap:10px;padding:9px 11px;min-width:920px;
 }
 #pending .pending-batch-label{
  min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
@@ -131,7 +131,7 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 }
 #pending .pending-batch-card>button:last-child{margin-top:0!important}
 @media(max-width:760px){
- #pending .pending-batch-card{grid-template-columns:minmax(220px,1fr) auto auto auto;min-width:760px}
+ #pending .pending-batch-card{grid-template-columns:minmax(300px,1fr) 270px 132px 116px;min-width:920px}
  .pending-approval-panel{padding:12px}
 }
 
@@ -148,14 +148,14 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 <main>
 <section><div class="row"><div><b id="account">Đang kiểm tra đăng nhập…</b><p id="status" role="status">Đang kết nối Firebase.</p></div><button id="login" hidden>Đăng nhập Google</button><button id="logout" class="secondary" hidden>Đăng xuất</button></div></section>
 <section id="staff" hidden>
-<h2>1. Chọn loại rác · Tạo QR</h2><div class="row"><label>Loại rác<select id="category"></select></label><button id="changeType" class="secondary">Đổi loại rác</button></div>
+<h2>1. Chọn loại rác · Tạo QR</h2><div class="row"><label>Loại rác<select id="category"><option value="">-- Chọn nhóm / loại rác --</option></select></label><button id="changeType" class="secondary">Đổi loại rác</button></div>
 <div id="qrCode"></div><p class="muted">Dán mã QR tại vị trí cân. Sau lần đăng nhập đầu tiên, Firebase lưu phiên trên chính trình duyệt; không dùng IP để nhận diện người nhập.</p>
 <button id="copyUrl" class="secondary">Sao chép liên kết QR</button>
 </section>
 <section id="session" hidden><div id="kioskHeader"><span id="kioskType">Đang tải loại rác…</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button id="guestCommit" type="button" hidden>Đăng nhập để lưu vào website</button><button id="kioskChangeType" type="button" class="secondary">Đổi loại</button></div></div><h2 class="advanced-only">2. Nhập khối lượng liên tục</h2>
-<div class="row"><label class="advanced-only">Ngày cân<input type="date" id="day"></label><label>Khối lượng cân (kg)<input type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="Ví dụ: 25.5" id="weightInput"></label></div>
+<div class="row"><label class="advanced-only">Ngày cân<input type="date" id="day"></label><label>Khối lượng cân (kg)<input type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="Ví dụ: 25.5" id="weightInput" disabled></label></div>
 <div class="row" id="qrTareRow" style="margin-top:8px"><label style="display:flex;align-items:center;gap:8px"><input id="qrHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì cho lượt cân này</label><label id="qrTareField" hidden>Trừ bì của lượt cân (kg, bỏ trống = 0)<input id="qrTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label></div>
-<div class="row" style="margin-top:12px"><button id="addWeight">+ Lưu lần cân, tiếp tục nhập</button><button class="secondary" id="refresh">Kết thúc lượt cân / đổi loại</button></div>
+<div class="row" style="margin-top:12px"><button id="addWeight" disabled>+ Lưu lần cân, tiếp tục nhập</button><button class="secondary" id="refresh">Kết thúc lượt cân / đổi loại</button></div>
 <div id="kioskNotices"><p id="saveMessage" role="status"></p><p id="pendingSync" role="status">Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.</p></div>
 <div id="kioskHistory" aria-label="Lịch sử lượt cân trên thiết bị"><h3>Lượt cân vừa nhập (thiết bị này)</h3><div class="history-scroll" tabindex="0"><table><thead><tr><th>STT</th><th>Giờ</th><th>Nhóm / Loại rác</th><th>Khối lượng (kg)</th></tr></thead><tbody id="kioskHistoryRows"><tr><td colspan="4">Chưa có lượt cân</td></tr></tbody></table></div></div>
 <div id="weighDetail"><h2>3. Chi tiết và tổng hợp</h2>
@@ -185,6 +185,6 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 <p id="catalogMessage" role="status" class="muted"></p>
 </section>
 </main>
-<dialog id="typeDialog"><h2>Đổi loại rác</h2><label>Tìm loại rác<input id="typeSearch" type="search" placeholder="Nhập tên, nhóm hoặc mã loại rác..." autocomplete="off"></label><p id="typeSearchCount" class="muted" role="status"></p><div id="typeSuggestions" role="listbox" aria-label="Danh sách loại rác gợi ý" style="max-height:min(45dvh,360px);overflow-y:auto;overscroll-behavior:contain;border:1px solid #dce8ec;border-radius:10px;margin-top:8px"></div><label style="display:none">Chọn loại<select id="dialogCategory"></select></label><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input id="dialogHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì</label><label id="dialogTareField" hidden>Khối lượng trừ bì cho loại/ngày (kg, bỏ trống = 0)<input id="dialogTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label><div class="row" style="margin-top:16px"><button id="applyType">OK · Chuyển loại</button><button id="cancelType" class="secondary">Hủy</button></div></dialog>
+<dialog id="typeDialog"><h2>Đổi loại rác</h2><label>Tìm loại rác<input id="typeSearch" type="search" placeholder="Nhập tên, nhóm hoặc mã loại rác..." autocomplete="off"></label><p id="typeSearchCount" class="muted" role="status"></p><div id="typeSuggestions" role="listbox" aria-label="Danh sách loại rác gợi ý" style="max-height:min(45dvh,360px);overflow-y:auto;overscroll-behavior:contain;border:1px solid #dce8ec;border-radius:10px;margin-top:8px"></div><label style="display:none">Chọn loại<select id="dialogCategory"><option value="">-- Chọn nhóm / loại rác --</option></select></label><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input id="dialogHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì</label><label id="dialogTareField" hidden>Khối lượng trừ bì cho loại/ngày (kg, bỏ trống = 0)<input id="dialogTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label><div class="row" style="margin-top:16px"><button id="applyType">OK · Chuyển loại</button><button id="cancelType" class="secondary">Hủy</button></div></dialog>
 <script type="module" src="./weighing.js?v=20261226kiosk-save1"></script>
 </body></html>

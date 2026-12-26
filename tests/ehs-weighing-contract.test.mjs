@@ -208,5 +208,5 @@ test('Pending approval batches remain one compact horizontal row without wrappin
  assert.match(page,/#pending \.pending-batch-card\{[\s\S]*?grid-template-columns:minmax\(220px,1fr\) auto auto auto/);
  assert.match(page,/#pending \.pending-batch-label\{[\s\S]*?white-space:nowrap/);
  assert.match(page,/#pending \.pending-tare-row\{[\s\S]*?flex-wrap:nowrap/);
- assert.match(page,/@media\(max-width:760px\)\{[\s\S]*?min-width:760px/);
+ assert.match(page,/@media\(max-width:760px\)\{[\s\S]*?min-width:920px/);
 });

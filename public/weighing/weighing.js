@@ -47,15 +47,20 @@ const dateOK=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(new Date(s+'T12:00:
 const batchId=()=>$('day').value+'_'+category;
 const byCategory=()=>catalog.find(c=>c.code===category);
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function syncCategoryControls(){
+ const selected=!!category&&catalog.some(c=>c.code===category);
+ $('weightInput').disabled=!selected;$('addWeight').disabled=!selected;
+ $('category').disabled=false;$('dialogCategory').disabled=false;
+}
 function setOptions(){
- const list=catalog.map(c=>'<option value="'+escape(c.code)+'">'+escape(c.name+' ('+c.group+')')+'</option>').join('');
+ const list='<option value="">-- Chọn nhóm / loại rác --</option>'+catalog.map(c=>'<option value="'+escape(c.code)+'">'+escape(c.name+' ('+c.group+')')+'</option>').join('');
  $('category').innerHTML=list;$('dialogCategory').innerHTML=list;
  const fromQr=params.get('type');
  if(kiosk&&fromQr&&/^[a-z0-9-]{2,60}$/.test(fromQr)&&!catalog.some(c=>c.code===fromQr))catalog=[...catalog,{code:fromQr,name:(params.get('name')||fromQr).slice(0,150),group:(params.get('group')||'').slice(0,60)}];
- category=catalog.some(c=>c.code===fromQr)?fromQr:(catalog.some(c=>c.code===category)?category:catalog[0]?.code||'');
+ category=catalog.some(c=>c.code===fromQr)?fromQr:(catalog.some(c=>c.code===category)?category:'');
  $('category').value=category;$('dialogCategory').value=category;
  renderCatalogRows(catalog);
- showQr();
+ syncCategoryControls();showQr();
 }
 function qrUrl(){const url=new URL(location.href);url.search='';url.searchParams.set('type',category);const item=byCategory();if(item){url.searchParams.set('name',item.name);url.searchParams.set('group',item.group)}return url.toString()}
 function showQr(){
@@ -72,6 +77,7 @@ function refreshVisibility(){
  $('login').hidden=!!user;$('logout').hidden=!user;
  $('account').textContent=user?(user.email+' · '+(role||'chưa cấp quyền')):guestKiosk?'Chế độ khách · Chưa đăng nhập':'Chưa đăng nhập EHS';
  document.body.classList.toggle('kiosk-ready',kiosk&&isStaff());
+ syncCategoryControls();
  $('addWeight').textContent=kiosk?(isStaff()?'LƯU LƯỢT CÂN':'LƯU TẠM · GUEST'):' + Lưu lần cân, tiếp tục nhập';
  $('guestCommit').hidden=!guestKiosk||readGuestQueue().length===0;
 }
@@ -552,7 +558,7 @@ async function saveCatalog(){
 $('day').value=today();
 // Render the QR kiosk immediately from the URL; do not wait for Firebase Auth restoration.
 setOptions();
-$('category').onchange=async()=>{category=$('category').value;showQr();await loadCurrent()};
+$('category').onchange=async()=>{category=$('category').value;syncCategoryControls();showQr();if(category)await loadCurrent()};
 
 const normalizeType=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase();
 function showTypeSuggestions(){
@@ -578,11 +584,12 @@ $('kioskChangeType').onclick=openTypeDialog;
 $('selectDetailType').onclick=openTypeDialog;
 $('cancelType').onclick=()=>$('typeDialog').close();
 $('applyType').onclick=async()=>{
+ if(!$('dialogCategory').value||!catalog.some(c=>c.code===$('dialogCategory').value))return toast('Vui lòng chọn nhóm / loại rác trước khi nhập cân.',true);
  const raw=$('dialogHasTare').checked?$('dialogTare').value.trim():'';
  const tare=raw===''?0:Number(raw);
  if(!Number.isFinite(tare)||tare<0||tare>100000)return toast('Khối lượng trừ bì không hợp lệ.',true);
  $('qrHasTare').checked=$('dialogHasTare').checked;$('qrTare').value=raw;updateQrTareVisibility();
- const previousType=byCategory()?.name||'loại cân hiện tại';const previousCode=category;category=$('dialogCategory').value;$('category').value=category;params.set('type',category);history.replaceState(null,'','?'+params.toString());$('typeDialog').close();showQr();await loadCurrent();if(previousCode!==category)toast('Đã kết thúc lượt cân '+previousType+' và chuyển sang '+(byCategory()?.name||'loại mới')+'.')};
+ const previousType=byCategory()?.name||'loại cân hiện tại';const previousCode=category;category=$('dialogCategory').value;$('category').value=category;syncCategoryControls();params.set('type',category);history.replaceState(null,'','?'+params.toString());$('typeDialog').close();showQr();await loadCurrent();if(previousCode!==category)toast('Đã kết thúc lượt cân '+previousType+' và chuyển sang '+(byCategory()?.name||'loại mới')+'.')};
 $('day').onchange=loadCurrent;$('refresh').textContent='Kết thúc lượt cân / đổi loại';
 $('refresh').onclick=async()=>{await flushQueue(true);openTypeDialog()};
 window.addEventListener('online',()=>flushQueue());
