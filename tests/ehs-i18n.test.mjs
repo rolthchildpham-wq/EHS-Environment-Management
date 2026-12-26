@@ -34,7 +34,9 @@ test('Business data and technical identifiers can be excluded from translation',
  assert.match(i18n,/\[translate="no"\]/);
  assert.match(i18n,/\[data-no-translate\]/);
  assert.match(i18n,/export function markNotranslate\(root\)/);
- assert.match(i18n,/table td,table th,option,\[data-record-value\],\[data-business-value\]/);
+ assert.match(i18n,/const dataCell=parent\?\.closest\('table td'\)/);
+ assert.match(i18n,/dataCell&&!dataCell\.hasAttribute\('colspan'\)/);
+ assert.match(i18n,/translateVisibleContent\(\)\.catch\(error/);
 });
 
 test('WWTP SCADA translates HTML attributes and confirmation dialogs on language changes',()=>{
