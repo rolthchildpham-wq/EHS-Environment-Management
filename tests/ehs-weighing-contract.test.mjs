@@ -147,3 +147,12 @@ test('Only Admin can permanently delete weighing batches and their detail entrie
  assert.match(rules,/match \/waste_weigh_batches\/\{batchId\}[\s\S]*?allow delete: if admin\(\);/);
  assert.match(page,/<th>Xóa \(Admin\)<\/th>/);
 });
+
+test('Admin can adjust tare on approved batches and the approved net plus adjustment audit are updated atomically',()=>{
+ assert.match(app,/role==='admin'&&b\.status==='approved'/);
+ assert.match(app,/previousTare,previousNet,tareAdjustedBy:user\.uid,tareAdjustedAt:serverTimestamp\(\)/);
+ assert.match(app,/net:round\(current\.gross-tare\)/);
+ assert.match(rules,/admin\(\) && resource\.data\.status == 'approved'[\s\S]*?'tare','net','previousTare','previousNet','tareAdjustedBy','tareAdjustedAt','updatedAt'/);
+ assert.match(rules,/request\.resource\.data\.previousTare == resource\.data\.tare/);
+ assert.match(rules,/request\.resource\.data\.net >= resource\.data\.gross - request\.resource\.data\.tare - 0\.001/);
+});
