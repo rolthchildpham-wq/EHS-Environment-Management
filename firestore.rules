@@ -11,9 +11,8 @@ service cloud.firestore {
   function admin() { return activeMember() && role() == 'admin'; }
   function editor() { return activeMember() && role() in ['admin','editor']; }
   function permissionsPath() { return /databases/$(database)/documents/settings/ehs_permissions; }
-  function adminOnly(action) { return action in ['wwtp_design','map_edit','review_approve','users_manage','permissions_manage','public_publish','data_reset']; }
   function allowed(action) {
-    return admin() || (activeMember() && role() == 'editor' && !adminOnly(action) &&
+    return admin() || (activeMember() && role() == 'editor' &&
       (!exists(permissionsPath()) ||
        get(permissionsPath()).data.get('editor', {}).get(action, true) == true));
   }
@@ -495,7 +494,7 @@ service cloud.firestore {
       && request.resource.data.createdAt == request.time
       && request.resource.data.updatedAt == request.time;
     allow update: if (
-      allowed('review_approve')
+      allowed('waste_weigh')
       && resource.data.status == 'pending'
       && request.resource.data.status == 'pending'
       && request.resource.data.updatedAt == request.time
@@ -544,7 +543,7 @@ service cloud.firestore {
             : request.resource.data.lastEntryId == resource.data.lastEntryId))
       )
     ) || (
-      allowed('review_approve')
+      admin()
       && resource.data.status == 'pending'
       && request.resource.data.status == 'approved'
       && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
