@@ -50,7 +50,7 @@ body.qr-entry #weightInput{font-size:clamp(40px,12vw,84px);height:clamp(75px,17v
 body.qr-entry #addWeight{font-size:clamp(24px,7vw,38px);min-height:clamp(56px,10vh,78px)}
 body.qr-entry #saveMessage:not(.warn){display:none!important}
 body.qr-entry #pendingSync:empty{display:none!important}
-body.qr-entry #kioskNotices{order:10;flex:0 0 auto;max-height:min(23dvh,180px);overflow-y:auto;overscroll-behavior:contain;border-top:1px solid #d1e3e7;padding-top:6px}
+body.qr-entry #kioskNotices{order:4;flex:0 0 auto;max-height:min(23dvh,180px);overflow-y:auto;overscroll-behavior:contain;border-top:1px solid #d1e3e7;padding-top:6px}
 body.qr-entry #kioskNotices:has(#saveMessage:empty):has(#pendingSync:empty){display:none}
 body.qr-entry #saveMessage,body.qr-entry #pendingSync{margin:0 0 4px;font-size:clamp(13px,3.5vw,17px);line-height:1.35;overflow-wrap:anywhere}
 body.qr-entry #kioskHistory{order:5}
@@ -128,7 +128,7 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 <div class="row"><label class="advanced-only">Ngày cân<input type="date" id="day"></label><label>Khối lượng cân (kg)<input type="number" min="0.001" step="0.001" inputmode="decimal" placeholder="Ví dụ: 25.5" id="weightInput"></label></div>
 <div class="row" id="qrTareRow" style="margin-top:8px"><label style="display:flex;align-items:center;gap:8px"><input id="qrHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì cho lượt cân này</label><label id="qrTareField" hidden>Trừ bì của lượt cân (kg, bỏ trống = 0)<input id="qrTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label></div>
 <div class="row" style="margin-top:12px"><button id="addWeight">+ Lưu lần cân, tiếp tục nhập</button><button class="secondary advanced-only" id="refresh">Tải lại số liệu</button></div>
-<div id="kioskNotices"><p id="saveMessage" role="status"></p><p id="pendingSync" role="status"></p></div>
+<div id="kioskNotices"><p id="saveMessage" role="status"></p><p id="pendingSync" role="status">Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.</p></div>
 <div id="kioskHistory" aria-label="Lịch sử lượt cân trên thiết bị"><h3>Lượt cân vừa nhập (thiết bị này)</h3><div class="history-scroll" tabindex="0"><table><thead><tr><th>STT</th><th>Giờ</th><th>Nhóm / Loại rác</th><th>Khối lượng (kg)</th></tr></thead><tbody id="kioskHistoryRows"><tr><td colspan="4">Chưa có lượt cân</td></tr></tbody></table></div></div>
 <div id="weighDetail"><h2>3. Chi tiết và tổng hợp</h2>
 <div class="current-weigh-summary" aria-label="Số liệu loại rác đang cân">
@@ -158,5 +158,5 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 </section>
 </main>
 <dialog id="typeDialog"><h2>Đổi loại rác</h2><label>Tìm loại rác<input id="typeSearch" type="search" placeholder="Nhập tên, nhóm hoặc mã loại rác..." autocomplete="off"></label><p id="typeSearchCount" class="muted" role="status"></p><div id="typeSuggestions" role="listbox" aria-label="Danh sách loại rác gợi ý" style="max-height:min(45dvh,360px);overflow-y:auto;overscroll-behavior:contain;border:1px solid #dce8ec;border-radius:10px;margin-top:8px"></div><label style="display:none">Chọn loại<select id="dialogCategory"></select></label><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input id="dialogHasTare" type="checkbox" style="width:auto;min-height:0"> Có trừ bì</label><label id="dialogTareField" hidden>Khối lượng trừ bì cho loại/ngày (kg, bỏ trống = 0)<input id="dialogTare" type="number" min="0" step="0.001" inputmode="decimal" placeholder="0"></label><div class="row" style="margin-top:16px"><button id="applyType">OK · Chuyển loại</button><button id="cancelType" class="secondary">Hủy</button></div></dialog>
-<script type="module" src="./weighing.js?v=20261226guest2"></script>
+<script type="module" src="./weighing.js?v=20261226guest3"></script>
 </body></html>
