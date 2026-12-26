@@ -627,9 +627,11 @@ function showTypeSuggestions(){
 $('typeSearch').oninput=showTypeSuggestions;
 async function persistBeforeTypeSwitch(nextCode){
  if(!category||category===nextCode)return true;
- if(isStaff()&&readQueue().length){
-  const saved=await flushQueue(true);
-  if(!saved){toast('Chưa thể đổi loại: lượt cân cũ chưa đồng bộ. Dữ liệu vẫn được giữ.',true);return false}
+ if(isStaff()){
+  if(readQueue().length){
+   const saved=await flushQueue(true);
+   if(!saved){toast('Chưa thể đổi loại: lượt cân cũ chưa đồng bộ. Dữ liệu vẫn được giữ.',true);return false}
+  }
   if(may('waste_weigh')&&!compactKiosk){try{await loadPending()}catch(e){toast('Đã lưu lượt cân nhưng chưa tải được danh sách chờ duyệt: '+e.message,true)}}
  }
  return true;
@@ -645,7 +647,7 @@ async function finishWeighing(){
  $('category').value='';$('dialogCategory').value='';
  params.delete('type');params.delete('name');params.delete('group');
  const query=params.toString();history.replaceState(null,'',location.pathname+(query?'?'+query:'')+location.hash);
- syncCategoryControls();showQr();renderTotals();
+ showQr();renderTotals();syncCategoryControls();
  $('kioskType').textContent='Chưa chọn loại rác';$('selectedType').textContent='';
  toast('Đã kết thúc lượt cân '+previous+'. Dữ liệu đã được lưu/chờ phê duyệt. Hãy chọn loại rác để bắt đầu lượt mới.');
 }
@@ -700,7 +702,7 @@ else{
    await loadCurrent();if(may('waste_weigh')&&!compactKiosk)await loadPending();
    const guestDraft=readGuestQueue();if(guestDraft.length){const valid=guestDraft.filter(x=>catalog.some(c=>c.code===x.code)).map(x=>{const c=catalog.find(y=>y.code===x.code);return {...x,name:c.name,group:c.group}});const invalid=guestDraft.filter(x=>!catalog.some(c=>c.code===x.code));if(valid.length){const existing=readQueue(),known=new Set(existing.map(x=>x.id));writeQueue([...existing,...valid.filter(x=>!known.has(x.id))]);writeGuestQueue(invalid);toast('Đã xác thực danh mục và chuyển '+valid.length+' lượt cân vào hàng chờ ghi nhận. Đang đồng bộ Firebase…')}if(invalid.length)toast(invalid.length+' lượt chưa chuyển vì mã QR không còn trong danh mục Firebase. Dữ liệu vẫn được giữ tạm trên thiết bị.',true)}
    showQueue();if(readQueue().length)await flushQueue(true);
-   if(may('waste_weigh')&&!kiosk)await loadPending();
+   if(may('waste_weigh')&&!compactKiosk)await loadPending();
    if(kiosk)$('weightInput').focus();
    feedback('Đã đăng nhập và xác minh quyền EHS. Dữ liệu cân sẽ được lưu vào hệ thống website.');
   }catch(e){feedback('Lỗi xác minh hoặc tải dữ liệu: '+e.message,true)}
