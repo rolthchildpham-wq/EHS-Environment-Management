@@ -13,6 +13,7 @@ const fmt=n=>Number(n||0).toLocaleString('vi-VN',{maximumFractionDigits:3});
 const today=()=>{const dt=new Date();return new Date(dt.getTime()-dt.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 let auth,db,user=null,role=null,category='',catalog=DEFAULT,batches=[],entries=[],batch=null,revision=0;
 let summaryBatches=[];
+let summaryEntryCache={};
 let currentBatchUnsub=null,currentEntriesUnsub=null,currentWatchId='';
 const kiosk=params.has('type')||params.get('guest')==='1'||params.get('kiosk')==='1';
 const guestMode=params.has('type')||params.get('guest')==='1';
@@ -266,7 +267,10 @@ async function viewSummaryEntries(id){
  try{
   const result=await getDocs(query(collection(db,'waste_weigh_entries'),where('batchId','==',id),limit(500)));
   const items=result.docs.map(snap=>({id:snap.id,...snap.data()})).filter(x=>!x.voidedAt).sort((a,b)=>((a.createdAt?.seconds||0)-(b.createdAt?.seconds||0))||((a.createdAt?.nanoseconds||0)-(b.createdAt?.nanoseconds||0)));
-  content.innerHTML='<div class="summary-detail-heading"><strong>'+escape(row.date)+' · '+escape(row.name)+'</strong><span>'+items.length+' lượt · Tổng '+fmt(row.gross)+' kg</span></div><div class="summary-detail-scroll"><table><thead><tr><th>STT</th><th>Thời gian</th><th>Khối lượng (kg)</th><th>Trừ bì lượt (kg)</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escape(x.createdAt?.toDate?.()?.toLocaleString('vi-VN')||'—')+'</td><td>'+fmt(x.value)+'</td><td>'+fmt(x.tare||0)+'</td></tr>').join('')+'</tbody></table></div>'+(items.length?'':'<p class="muted">Không tìm thấy chi tiết lượt cân cho lô này.</p>');
+  summaryEntryCache[id]=items;
+  const canCancel=may('waste_weigh')&&row.status==='pending';
+  content.innerHTML='<div class="summary-detail-heading"><strong>'+escape(row.date)+' · '+escape(row.name)+'</strong><span>'+items.length+' lượt · Tổng '+fmt(row.gross)+' kg</span></div><div class="summary-detail-scroll"><table><thead><tr><th>STT</th><th>Thời gian</th><th>Khối lượng (kg)</th><th>Trừ bì lượt (kg)</th><th>Thao tác</th></tr></thead><tbody>'+items.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+escape(x.createdAt?.toDate?.()?.toLocaleString('vi-VN')||'—')+'</td><td>'+fmt(x.value)+'</td><td>'+fmt(x.tare||0)+'</td><td>'+(canCancel?'<button type="button" class="secondary summary-cancel-entry" data-summary-cancel="'+escape(x.id)+'" data-summary-batch="'+escape(id)+'">Hủy lượt</button>':'—')+'</td></tr>').join('')+'</tbody></table></div>'+(items.length?'':'<p class="muted">Không tìm thấy chi tiết lượt cân cho lô này.</p>');
+  content.querySelectorAll('[data-summary-cancel]').forEach(button=>button.onclick=()=>cancelSavedEntry(button.dataset.summaryCancel,button.dataset.summaryBatch));
  }catch(error){content.textContent='Không tải được chi tiết lượt cân: '+error.message}
 }
 async function loadSummary(){
@@ -329,9 +333,10 @@ $('summaryPeriod').onchange=()=>{$('summaryDate').type=$('summaryPeriod').value=
 $('summaryLoad').onclick=loadSummary;
 
 
-async function cancelSavedEntry(entryId){
- const target=entries.find(x=>x.id===entryId)||recentWeights.find(x=>x.id===entryId);
- if(!target)return toast('Không tìm thấy lượt cân cần hủy. Hãy tải lại danh sách.',true);
+async function cancelSavedEntry(entryId,batchIdOverride=null){
+ const sourceBatchId=batchIdOverride||batch?.id;
+ const target=entries.find(x=>x.id===entryId)||recentWeights.find(x=>x.id===entryId)||(sourceBatchId&&summaryEntryCache[sourceBatchId]?.find(x=>x.id===entryId));
+ if(!target)return toast('Không tìm thấy lượt cân cần hủy. Hãy tải lại chi tiết báo cáo.',true);
  if(!isStaff()){
   if(!guestMode)return toast('Cần đăng nhập tài khoản có quyền cân để hủy lượt chính thức.',true);
   const draft=readGuestQueue(),found=draft.find(x=>x.id===entryId);
@@ -341,7 +346,9 @@ async function cancelSavedEntry(entryId){
   const idx=recentWeights.findIndex(x=>x.id===entryId);if(idx>=0)recentWeights.splice(idx,1);
   renderKioskHistory();showQueue();toast('Đã hủy riêng lượt cân tạm '+fmt(found.value)+' kg.');return true;
  }
- if(!batch||batch.status!=='pending')return toast('Chỉ được hủy lượt trong lô đang chờ phê duyệt.',true);
+ const targetBatch=(sourceBatchId&&summaryBatches.find(x=>x.id===sourceBatchId))||(batch?.id===sourceBatchId?batch:null);
+ if(!sourceBatchId||!targetBatch||targetBatch.status!=='pending')return toast('Chỉ được hủy lượt trong lô đang chờ phê duyệt.',true);
+ if(!may('waste_weigh'))return toast('Tài khoản không có quyền hủy lượt cân.',true);
  const queued=readQueue(),local=queued.find(x=>x.id===entryId);
  if(local){
   if(!confirm('Hủy riêng lượt cân chưa đồng bộ '+fmt(local.value)+' kg? Các lượt khác vẫn được giữ nguyên.'))return;
@@ -349,30 +356,33 @@ async function cancelSavedEntry(entryId){
   const idx=recentWeights.findIndex(x=>x.id===entryId);if(idx>=0)recentWeights.splice(idx,1);
   renderKioskHistory();showQueue();toast('Đã hủy riêng lượt cân chưa đồng bộ.');return true;
  }
- if(queued.some(x=>x.batchId===batch.id))return toast('Lô còn lượt cân chưa đồng bộ. Đồng bộ xong rồi mới hủy lượt đã lưu trên website.',true);
- const current=entries.find(x=>x.id===entryId);
- if(!current||current.voidedAt||current.batchId!==batch.id)return toast('Lượt cân đã thay đổi. Hãy tải lại danh sách.',true);
+ if(queued.some(x=>x.batchId===sourceBatchId))return toast('Lô còn lượt cân chưa đồng bộ. Đồng bộ xong rồi mới hủy lượt đã lưu trên website.',true);
+ const current=target;
+ if(current.voidedAt||current.batchId!==sourceBatchId)return toast('Lượt cân đã thay đổi. Hãy tải lại chi tiết.',true);
  if(!confirm('Hủy riêng lượt cân '+fmt(current.value)+' kg? Tổng cân, số lượt và trừ bì sẽ tự tính lại; các lượt khác vẫn giữ nguyên.'))return;
- const button=document.querySelector('[data-cancel-entry="'+CSS.escape(entryId)+'"],[data-cancel-kiosk="'+CSS.escape(entryId)+'"]');if(button)button.disabled=true;
+ const button=document.querySelector('[data-cancel-entry="'+CSS.escape(entryId)+'"],[data-cancel-kiosk="'+CSS.escape(entryId)+'"],[data-summary-cancel="'+CSS.escape(entryId)+'"]');if(button)button.disabled=true;
  try{
-  const entryRef=doc(db,'waste_weigh_entries',entryId),batchRef=doc(db,'waste_weigh_batches',current.batchId);
+  const entryRef=doc(db,'waste_weigh_entries',entryId),batchRef=doc(db,'waste_weigh_batches',sourceBatchId);
   await runTransaction(db,async tx=>{
    const [entrySnap,batchSnap]=await Promise.all([tx.get(entryRef),tx.get(batchRef)]);
    if(!entrySnap.exists()||!batchSnap.exists())throw Error('Không tìm thấy lượt cân hoặc lô cân.');
    const e=entrySnap.data(),b=batchSnap.data();
-   if(b.status!=='pending'||e.voidedAt||e.batchId!==current.batchId)throw Error('Lô đã thay đổi hoặc được phê duyệt; không thể hủy.');
+   if(b.status!=='pending'||e.voidedAt||e.batchId!==sourceBatchId)throw Error('Lô đã thay đổi hoặc được phê duyệt; không thể hủy.');
    const value=Number(e.value),tare=Number(e.tare||0),gross=round(Number(b.gross)-value),nextTare=round(Number(b.tare||0)-tare),count=Number(b.count)-1;
    if(!Number.isFinite(value)||value<=0||gross<-.001||nextTare<-.001||count<0)throw Error('Dữ liệu tổng hợp không hợp lệ.');
    let nextLast=b.lastEntryId;
    if(b.lastEntryId===entryId){
-    const remaining=entries.filter(x=>!x.voidedAt&&x.id!==entryId).sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))||((b.createdAt?.nanoseconds||0)-(a.createdAt?.nanoseconds||0)));
+    const known=summaryEntryCache[sourceBatchId]||entries.filter(x=>x.batchId===sourceBatchId);
+    const remaining=known.filter(x=>!x.voidedAt&&x.id!==entryId).sort((a,b)=>((b.createdAt?.seconds||0)-(a.createdAt?.seconds||0))||((b.createdAt?.nanoseconds||0)-(a.createdAt?.nanoseconds||0)));
     nextLast=remaining[0]?.id||null;
    }
    tx.update(entryRef,{voidedAt:serverTimestamp(),voidedBy:user.uid});
    tx.update(batchRef,{gross:Math.max(0,gross),count,tare:Math.max(0,nextTare),lastEntryId:nextLast,lastVoidedEntryId:entryId,updatedAt:serverTimestamp()});
   });
-  await loadCurrent();
-  if(may('waste_weigh')&&!kiosk)await loadPending();
+  summaryEntryCache[sourceBatchId]=(summaryEntryCache[sourceBatchId]||[]).filter(x=>x.id!==entryId);
+  if(batch?.id===sourceBatchId)await loadCurrent();
+  if(may('waste_weigh')&&!kiosk){await loadPending();await loadSummary();}
+  if(kiosk)syncKioskHistoryFromEntries();
   toast('Đã hủy riêng lượt cân '+fmt(current.value)+' kg. Các lượt khác được giữ nguyên; lịch sử vẫn lưu dấu đã hủy.');return true;
  }catch(e){toast('Không hủy được lượt cân: '+e.message,true);if(button)button.disabled=false;return false}
 }
