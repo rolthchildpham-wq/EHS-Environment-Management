@@ -112,6 +112,29 @@ body.qr-entry #session>.row,body.qr-entry #kioskHeader,body.qr-entry #saveMessag
 #pending .pending-tare-row input[type=number]{width:110px;min-width:90px}
 #pending .pending-batch-card>button{width:100%;min-width:120px}
 @media(max-width:760px){#pending .pending-batch-card{grid-template-columns:1fr}.pending-approval-heading{align-items:flex-start}.current-weigh-summary{padding:13px}}
+
+/* Pending approval batches stay on one compact horizontal row. */
+#pending{display:grid;gap:8px;min-width:0;overflow-x:auto;overscroll-behavior-x:contain;padding-bottom:3px}
+#pending .pending-batch-card{
+ display:grid;grid-template-columns:minmax(220px,1fr) auto auto auto;
+ align-items:center;gap:9px;padding:9px 11px;min-width:0;
+}
+#pending .pending-batch-label{
+ min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ font-size:13px;line-height:1.25;
+}
+#pending .pending-tare-row{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;white-space:nowrap;font-size:12px}
+#pending .pending-tare-row input[type=checkbox]{flex:0 0 18px}
+#pending .pending-tare-row input[type=number]{width:88px;min-width:88px;max-width:88px;min-height:36px;padding:6px 8px}
+#pending .pending-tare-row button,#pending .pending-batch-card>button{
+ width:auto;min-width:0;min-height:36px;padding:7px 10px;white-space:nowrap;font-size:12px
+}
+#pending .pending-batch-card>button:last-child{margin-top:0!important}
+@media(max-width:760px){
+ #pending .pending-batch-card{grid-template-columns:minmax(220px,1fr) auto auto auto;min-width:760px}
+ .pending-approval-panel{padding:12px}
+}
+
 @media(max-width:760px){#weighSummary .catalog-grid table{min-width:980px}#weighSummary .catalog-grid td{padding:9px 8px}}
 
 /* All application warnings are high-visibility red and blink until resolved. */
