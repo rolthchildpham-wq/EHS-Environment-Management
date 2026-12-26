@@ -1299,6 +1299,39 @@ Object.assign(dictionary,{
  "Xác nhận sửa ":{en:"Confirm edit ",zh:"确认修改"},
  "Bạn chuẩn bị xóa ":{en:"You are about to delete ",zh:"您即将删除"}
 });
+// Curated translations for Hub descriptions, operating notes and user guidance.
+Object.assign(dictionary,{
+ "EHS • TOPKEY (VIỆT NAM)":{en:"EHS • TOPKEY (VIETNAM)",zh:"EHS • TOPKEY（越南）"},
+ "TRUNG TÂM HỆ THỐNG MÔI TRƯỜNG":{en:"ENVIRONMENTAL MANAGEMENT HUB",zh:"环境管理中心"},
+ "Ba lối vào hệ thống • QR cân rác mở công khai • Đăng nhập chỉ khi cần thao tác dữ liệu có phân quyền":{en:"Three system entry points • Waste-weighing QR is public • Sign in only for permission-controlled tasks",zh:"三个系统入口 • 垃圾称重二维码公开访问 • 仅在执行权限操作时登录"},
+ "Đang xác minh tài khoản EHS…":{en:"Verifying EHS account…",zh:"正在验证 EHS 账户…"},
+ "QR cân rác có thể mở không cần đăng nhập. Đăng nhập EHS để sử dụng các phân hệ có phân quyền.":{en:"The waste-weighing QR can be opened without signing in. Sign in to EHS to use permission-controlled modules.",zh:"无需登录即可打开垃圾称重二维码。登录 EHS 后可使用受权限控制的模块。"},
+ "HỆ THỐNG VẬN HÀNH XLNT":{en:"WASTEWATER TREATMENT OPERATIONS",zh:"污水处理运营系统"},
+ "Hệ thống SCADA/P&ID toàn màn hình: giám sát, mô phỏng bể/bơm, hóa chất, cảnh báo và báo cáo ca 08:00–08:00":{en:"Full-screen SCADA/P&ID: monitor and simulate tanks/pumps, chemicals and alarms, with 08:00–08:00 shift reports",zh:"全屏 SCADA/P&ID：监控及模拟水池/泵、化学品和警报，并生成 08:00–08:00 班次报告"},
+ "Vào hệ thống XLNT →":{en:"Open wastewater system →",zh:"进入污水处理系统 →"},
+ "HỆ THỐNG DỮ LIỆU MÔI TRƯỜNG":{en:"ENVIRONMENTAL DATA SYSTEM",zh:"环境数据系统"},
+ "Nhật ký EHS, bản đồ nhà máy, vật tư, hồ sơ môi trường, thống kê, báo cáo và quản trị dữ liệu":{en:"EHS logs, factory map, materials, environmental records, statistics, reports and data administration",zh:"EHS 日志、厂区地图、物资、环境档案、统计、报告和数据管理"},
+ "Vào hệ thống dữ liệu EHS →":{en:"Open EHS data system →",zh:"进入 EHS 数据系统 →"},
+ "CÂN RÁC & QR CÂN NHANH":{en:"WASTE WEIGHING & QUICK QR",zh:"垃圾称重与快速二维码"},
+ "Máy tính: quản lý danh sách chờ duyệt, phê duyệt và xem số liệu. Điện thoại: mở màn QR cân nhanh; có thể dùng Guest.":{en:"Desktop: manage pending batches, approve weighings and view statistics. Mobile: open the quick-weighing QR screen; Guest access is available.",zh:"电脑：管理待审核列表、批准称重并查看统计。手机：打开快速称重二维码页面；可使用访客模式。"},
+ "VÀO QUẢN LÝ / MỞ QR →":{en:"OPEN MANAGEMENT / QR →",zh:"进入管理 / 打开二维码 →"},
+ "Dịch nội dung":{en:"Translate content",zh:"翻译内容"},
+ "Dịch các ghi chú chưa có trong từ điển, ngay trên thiết bị":{en:"Translate notes not yet in the dictionary on this device",zh:"在此设备上翻译词典中尚未收录的备注"},
+ "Bạn chưa đăng nhập Hub. Chọn cách tiếp tục:":{en:"You are not signed in to the Hub. Choose how to continue:",zh:"您尚未登录 Hub。请选择继续方式："},
+ "Đăng nhập EHS":{en:"Sign in to EHS",zh:"登录 EHS"},
+ "Tiếp tục với Guest":{en:"Continue as Guest",zh:"以访客身份继续"},
+ "Guest chỉ lưu tạm trên thiết bị; muốn ghi nhận chính thức vào hệ thống cần đăng nhập tài khoản được cấp quyền cân rác.":{en:"Guest data is stored temporarily on this device. To submit official records, sign in with an account authorized for waste weighing.",zh:"访客数据仅临时保存在此设备上。若要正式提交记录，需使用获准称重的账户登录。"},
+ "Chưa có sơ đồ chung. Quản trị viên hãy tải hình ảnh để bắt đầu đánh dấu.":{en:"No shared map is available. An administrator can upload an image to start adding markers.",zh:"暂无共享地图。管理员可上传图片以开始标记。"},
+ "Ảnh sơ đồ tự co giãn theo chiều rộng và tỷ lệ gốc. Admin bấm vào ảnh để thêm vị trí và ghi chú; bấm ghim để sửa. Dữ liệu được lưu chung trong Firestore.":{en:"The map image scales to fit while preserving its aspect ratio. Admins can click the image to add locations and notes, then click a pin to edit it. Data is shared through Firestore.",zh:"地图图片会按宽度缩放并保持原始比例。管理员可点击图片添加位置和备注，再点击图钉进行编辑。数据统一保存在 Firestore。"},
+ "Bản Spark không gửi ảnh lên máy chủ và không tự nhận dạng AI. Chỉ lưu các số liệu nhân viên đã đối chiếu và gửi duyệt; ảnh chỉ xem trên máy đang dùng.":{en:"The Spark version does not upload images to a server or perform AI recognition. Only verified figures are saved and submitted for approval; images can be viewed only on the current device.",zh:"Spark 版本不会将图片上传到服务器，也不会自动进行 AI 识别。仅保存员工核对后的数据并提交审核；图片只能在当前设备查看。"},
+ "Theo dõi nguồn dữ liệu và mức độ sẵn sàng báo cáo; không tự nhận là đã đạt chứng nhận ISO. Hệ số phát thải phải có nguồn và năm áp dụng.":{en:"Track data sources and reporting readiness; this does not imply ISO certification. Emission factors must include a source and applicable year.",zh:"跟踪数据来源和报告准备情况；不代表已获得 ISO 认证。排放因子必须注明来源和适用年份。"},
+ "Hệ thống không tự tạo hệ số phát thải.":{en:"The system does not generate emission factors.",zh:"系统不会自动生成排放因子。"},
+ "Dữ liệu nhập từ ảnh và Excel được xem trước khi ghi. Quản trị viên phê duyệt chứng từ ảnh ở mục Quản trị.":{en:"Data imported from images and Excel is previewed before saving. Administrators approve image evidence in the Administration section.",zh:"从图片和 Excel 导入的数据会在保存前预览。管理员在管理模块中审核图片凭证。"},
+ "Ưu tiên dùng bộ nhập Excel gốc phía trên. Công cụ cũ nhận Excel có các cột Ngày, Loại, Tên, Số lượng, Đơn vị. Hệ thống kiểm tra trước khi lưu.":{en:"Use the original Excel importer above whenever possible. The legacy tool accepts files with Date, Type, Name, Quantity and Unit columns. Data is validated before saving.",zh:"请优先使用上方的原始 Excel 导入工具。旧工具仅接受包含日期、类型、名称、数量和单位列的 Excel 文件。系统会在保存前检查。"},
+ "Chọn khoảng thời gian phía trên để lập báo cáo tháng, quý, năm hoặc khoảng tùy chọn. Bản in có bảng tổng hợp, chênh lệch cùng kỳ và các chỉ số vận hành.":{en:"Select a date range above to create monthly, quarterly, annual or custom reports. The printout includes summary tables, year-on-year differences and operating indicators.",zh:"选择上方日期范围以生成月度、季度、年度或自定义报告。打印版包含汇总表、同期差异和运营指标。"},
+ "Đăng nhập Google để xem số liệu. Tài khoản phải được quản trị viên cấp quyền trong Firestore collection members.":{en:"Sign in with Google to view data. An administrator must grant access through the Firestore members collection.",zh:"使用 Google 登录以查看数据。管理员必须通过 Firestore 的 members 集合授予权限。"}
+});
+
 let active='vi';
 const originals=new WeakMap();
 const runtimeTranslations=new Map();

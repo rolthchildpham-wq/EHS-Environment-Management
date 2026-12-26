@@ -66,3 +66,12 @@ test('Hub landing page keeps language controls visible outside the hidden legacy
  assert.match(html,/\.ehs-hub-language/);
  assert.match(html,/html\\.ehs-hub-mode body>header\\{display:none!important\\}/);
 });
+
+test('Hub descriptions, notes and guidance have curated English and Chinese translations',()=>{
+ for(const phrase of ['TRUNG TÂM HỆ THỐNG MÔI TRƯỜNG','Ba lối vào hệ thống • QR cân rác mở công khai • Đăng nhập chỉ khi cần thao tác dữ liệu có phân quyền','Hệ thống SCADA/P&ID toàn màn hình: giám sát, mô phỏng bể/bơm, hóa chất, cảnh báo và báo cáo ca 08:00–08:00','Máy tính: quản lý danh sách chờ duyệt, phê duyệt và xem số liệu. Điện thoại: mở màn QR cân nhanh; có thể dùng Guest.','Guest chỉ lưu tạm trên thiết bị; muốn ghi nhận chính thức vào hệ thống cần đăng nhập tài khoản được cấp quyền cân rác.','Bản Spark không gửi ảnh lên máy chủ và không tự nhận dạng AI. Chỉ lưu các số liệu nhân viên đã đối chiếu và gửi duyệt; ảnh chỉ xem trên máy đang dùng.']) assert.ok(i18n.includes('"'+phrase+'"'),phrase);
+ assert.match(i18n,/Hệ thống SCADA\/P&ID toàn màn hình[\s\S]*?en:/);
+ assert.match(i18n,/Hệ thống SCADA\/P&ID toàn màn hình[\s\S]*?zh:/);
+});
+test('All entry points use the refreshed shared translation dictionary cache key',()=>{
+ for(const file of ['public/app.js','public/weighing/weighing.js','public/ehs-cost-detail.js','public/source-terms.js','public/viewer.html']) assert.ok(readFileSync(file,'utf8').includes('20261226i18n7'),file);
+});
