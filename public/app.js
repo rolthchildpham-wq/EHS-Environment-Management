@@ -281,6 +281,7 @@ el('hubLogin').onclick=()=>el('login').click();
 el('hubLogout').onclick=()=>el('logout').click();
 document.querySelectorAll('[data-hub]').forEach(link=>link.addEventListener('click',event=>{
  const target=link.dataset.hub;
+ if(target==='weighing')return; // QR weighing supports guest kiosk; Firebase login is only needed to commit.
  const allowed=!!user&&!!role&&may('hub_view')&&
    (target==='wwtp'?may('wwtp_view'):
     ['dashboard','journal','reports','map','compliance'].some(key=>may(key)));
@@ -296,7 +297,7 @@ function syncEhsHub(){
  el('hubLogin').hidden=authenticated||authPending;
  el('hubLogout').hidden=!authenticated;
  el('hubIdentity').textContent=authPending?'Đang xác minh phiên EHS…':authenticated?(esc(user.email||'Tài khoản EHS')+(role?' · '+role.toUpperCase():' · chưa được cấp quyền')):'Chưa đăng nhập EHS';
- el('hubNotice').textContent=authPending?'Đang xác minh phiên đăng nhập và phân quyền EHS…':can?'Bạn đã đăng nhập EHS. Chọn một trong hai hệ thống bên dưới để mở riêng toàn màn hình.':
+ el('hubNotice').textContent=authPending?'Đang xác minh phiên đăng nhập và phân quyền EHS…':can?'Bạn đã đăng nhập EHS. Chọn một trong các phân hệ bên dưới để mở riêng toàn màn hình.':
   authenticated?'Tài khoản chưa có quyền Hub. Liên hệ Admin để được cấp quyền.':
   'Đăng nhập Google bằng tài khoản EHS đã được cấp quyền để truy cập các phân hệ.';
 }
