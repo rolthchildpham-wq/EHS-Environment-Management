@@ -19,11 +19,13 @@ test('Dynamically inserted DOM and select/option labels are retranslated after m
  assert.match(i18n,/childList:true,characterData:true,attributes:true/);
  assert.match(i18n,/function textNode\(node\)/);
  assert.doesNotMatch(i18n,/ignoredSelector[^;]*option/);
+ const body=i18n.slice(i18n.indexOf('function textNode(node)'),i18n.indexOf('function translateAttributes(root)'));
+ assert.ok(body.indexOf('const next=')<body.indexOf('originals.set(node,{original,translated:next})'));
 });
 
 test('Native alert, confirm and prompt messages pass through the translation dictionary',()=>{
  assert.match(i18n,/for\(const method of \['alert','confirm','prompt'\]\)/);
- assert.match(i18n,/const translated=message===undefined\?message:convert\(String\(message\)\)/);
+ assert.match(i18n,/const translated=message===undefined\?message:convertMessage\(message\)/);
  assert.match(i18n,/native\.call\(window,translated/);
 });
 
@@ -36,6 +38,6 @@ test('Business data and technical identifiers can be excluded from translation',
 });
 
 test('All application modules use one shared i18n module instance',()=>{
- const version='20261226i18n4';
+ const version='20261226i18n5';
  for(const [file,source] of [['app',app],['weighing',weighing],['cost',cost],['terms',terms]])assert.ok(source.includes(version),file);
 });

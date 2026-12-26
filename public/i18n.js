@@ -1321,10 +1321,10 @@ function textNode(node){
  const leading=str.match(/^\s*/)[0],trailing=str.match(/\s*$/)[0],trimmed=str.trim();
  const previous=originals.get(node);
  const original=rev.get(trimmed)||(previous&&trimmed===previous.translated?previous.original:trimmed);
- originals.set(node,{original,translated:next});
  const result=active==='vi'?original:(dictionary[original]?.[active]||runtimeTranslations.get(active+'|'+original)||(node.parentElement?.matches?.('[role="status"],[aria-live],.status,.notice,.feedback')?convertMessage(original):undefined));
  if(!result)return;
  const next=leading+result+trailing;
+ originals.set(node,{original,translated:next});
  if(node.nodeValue!==next)node.nodeValue=next;
 }
 function translateAttributes(root){
