@@ -14,10 +14,13 @@ test('Approved waste batch totals flow into journal only after approval',()=>{
  assert.match(ehs,/loadApprovedWasteWeighing\(\)/);
  assert.match(ehs,/where\('status','==','approved'\)/);
  assert.match(ehs,/source:\x27qr-weigh-approved\x27/);
- assert.match(hub,/href="weighing\/\?kiosk=1"/);\n assert.match(hub,/Máy tính: quản lý danh sách chờ duyệt, phê duyệt và xem số liệu/);
+ assert.match(hub,/href="weighing\/\?kiosk=1"/);
+ assert.match(hub,/Máy tính: quản lý danh sách chờ duyệt, phê duyệt và xem số liệu/);
  assert.match(hub,/id="qrEntryChoice"/);
  assert.match(ehs,/function continueQrEntry\(\)/);
- assert.match(ehs,/function isMobileQrEntry\(\)/);\n assert.match(ehs,/return isMobileQrEntry\(\)\?'weighing\/\?kiosk=1':'weighing\/'/);\n assert.match(ehs,/if\(user\)\{location\.href=weighingEntryPath\(\);return;\}/);
+ assert.match(ehs,/function isMobileQrEntry\(\)/);
+ assert.match(ehs,/return isMobileQrEntry\(\)\?'weighing\/\?kiosk=1':'weighing\/'/);
+ assert.match(ehs,/if\(user\)\{location\.href=weighingEntryPath\(\);return;\}/);
  assert.match(ehs,/location\.href='weighing\/\?guest=1'/);
 });
 test('Firestore weighing writes require EHS authorization and lock approved batches',()=>{
