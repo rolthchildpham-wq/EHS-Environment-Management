@@ -1,4 +1,4 @@
-import {getLanguage,t} from './i18n.js?v=20261226i18n7';
+import {getLanguage,t} from './i18n.js?v=20261226i18n8';
 import {displaySourceName} from './source-terms.js?v=20261112f';
 import {reconcile} from './ehs-financial-reconcile.js?v=20261112f';
 import {doc,getDoc,setDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
