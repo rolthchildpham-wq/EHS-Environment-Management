@@ -1,90 +1,75 @@
-const $=id=>document.getElementById(id);
-const fmt=v=>Number(v||0).toLocaleString('vi-VN',{maximumFractionDigits:2});
+import {t} from './i18n.js?v=20261226i18n8';
+const $=id=>document.getElementById(id),fmt=v=>Number(v||0).toLocaleString('vi-VN',{maximumFractionDigits:2}),tr=t;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let records=[];
-let filters={group:'all',period:'month',from:'2026-01-01',to:'2026-12-31'};
+const n=x=>Number.isFinite(Number(x))?Number(x):0,has=x=>x!==null&&x!==undefined&&x!=='';
 const GROUPS=['XLNT','Cây xanh','Rác thải'];
-const dt=x=>String(x.date||'').slice(0,10);
+let records=[],filters={group:'all',period:'month',from:'2026-01-01',to:'2026-12-31'};
+const dateOf=x=>String(x.date||'').slice(0,10);
 function groupOf(x){
- const k=String(x.kind||''),n=String(x.name||x.nameVi||''),g=String(x.group||x.costGroup||'');
- if(k==='water_in'||k==='water_out'||k.startsWith('water_cost'))return 'XLNT';
- if(k==='green_cost_detail'||k==='green_cost_total')return 'Cây xanh';
- if(['waste','waste_finance_month','waste_detail_reference','scrap_detail_reference'].includes(k)||(k==='monthly_master'&&(/waste|scrap|rac/i.test(n)||['industrial_cost','domestic_cost','hazardous_cost','scrap_revenue'].includes(n))))return 'Rác thải';
- if(k==='cost'&&/water|xlnt|nuoc thai/i.test(n+' '+g))return 'XLNT';
- if(k==='cost'&&/green|cay xanh/i.test(n+' '+g))return 'Cây xanh';
- if(k==='cost'&&/waste|rac/i.test(n+' '+g))return 'Rác thải';
- return '';
+ const k=String(x.kind||''),s=(String(x.nameVi||x.name||'')+' '+String(x.group||x.costGroup||'')).toLowerCase();
+ if(['water_in','water_out','water_cost_month','water_cost_total','water_cost_reference'].includes(k)||(['cost','revenue'].includes(k)&&/water|xlnt|nuoc thai/.test(s)))return 'XLNT';
+ if(['green_cost_detail','green_cost_total'].includes(k)||(k==='cost'&&/green|cay xanh/.test(s)))return 'Cây xanh';
+ if(['waste','waste_finance_month','waste_detail_reference','scrap_detail_reference'].includes(k))return 'Rác thải';
+ if(k==='monthly_master'&&/waste|scrap|rac|industrial|domestic|hazardous/.test(s))return 'Rác thải';
+ if(['cost','revenue'].includes(k)&&/waste|rac|scrap/.test(s))return 'Rác thải';return '';
 }
-function rowOf(x,g){
- const k=String(x.kind||''),u=String(x.unit||x.consumedUnit||''),v=Number(x.value??x.quantity??0);
- const flow=g==='XLNT'&&(k==='water_in'||k==='water_out'),waste=g==='Rác thải'&&k==='waste';
- let q=(flow||waste)?v:(x.consumedQuantity==null?null:Number(x.consumedQuantity));
- let unit=flow?(u||'m³'):waste?(u||'kg'):(x.consumedUnit||'');
- let cost=Number(x.amount||0);
- if(!cost&&/VND|VNĐ/i.test(u))cost=v;
- if(!cost&&['water_cost_total','green_cost_total'].includes(k))cost=v;
- if(k==='monthly_master'&&(/cost$/.test(String(x.name||''))||x.name==='scrap_revenue'))cost=Math.abs(v);
- if(k==='waste_finance_month')cost=Number(x.amount??x.quantity??x.value??0);
- return {date:dt(x),group:g,indicator:flow?(k==='water_in'?'Nước thải đầu vào':'Nước thải đầu ra'):waste?'Khối lượng chất thải':g==='XLNT'?'Chi phí xử lý XLNT':g==='Cây xanh'?'Chi phí chăm sóc cây xanh':(k==='monthly_master'&&x.name==='scrap_revenue'?'Doanh thu phế liệu':'Chi phí / doanh thu rác'),code:String(x.code||x.wasteCode||''),name:String(x.nameVi||x.name||x.group||'Chưa phân loại'),quantity:Number.isFinite(q)?q:null,unit,cost:Number.isFinite(cost)?cost:0,source:String(x.source||x.sourceFile||k)};
+function financeType(x){
+ const k=String(x.kind||''),s=String(x.name||x.nameVi||'').toLowerCase(),g=String(x.group||'').toLowerCase();
+ if(k==='revenue'||/revenue|scrap_revenue|doanh thu|tiền thu/.test(s)||g==='income')return 'revenue';
+ if(k==='cost'||['water_cost_month','water_cost_total','green_cost_detail','green_cost_total','waste_finance_month'].includes(k)||/_cost$/.test(s)||g==='expense')return 'cost';return '';
 }
-function periodOf(d,m){
- if(m==='day')return d;
- if(m==='year')return d.slice(0,4);
- if(m==='week'){const z=new Date(d+'T00:00:00');z.setDate(z.getDate()-(z.getDay()+6)%7);return z.getFullYear()+'-'+String(z.getMonth()+1).padStart(2,'0')+'-'+String(z.getDate()).padStart(2,'0')}
- return d.slice(0,7);
+export function normalizeReportRows(input,from='1900-01-01',to='2100-12-31',group='all'){
+ return (Array.isArray(input)?input:[]).map(x=>{
+  const kind=String(x.kind||''),g=groupOf(x);if(!g)return null;
+  const name=String(x.nameVi||x.name||x.group||'Chưa phân loại'),flow=['water_in','water_out'].includes(kind),waste=kind==='waste',detail=['water_cost_month','green_cost_detail'].includes(kind),f=financeType(x);
+  let quantity=null,unit=String(x.unit||'');
+  if(flow||waste){quantity=n(x.value??x.quantity);unit=unit||(flow?'m³':'kg')}
+  else if(detail){quantity=has(x.consumedQuantity)?n(x.consumedQuantity):null;unit=String(x.consumedUnit||'')}
+  let cost=0,revenue=0;
+  if(f==='cost')cost=Math.abs(n(x.amount??(String(x.unit||'').toUpperCase().includes('VND')?x.value??x.quantity:0)));
+  if(f==='revenue')revenue=Math.abs(n(x.amount??x.value??x.quantity));
+  const date=dateOf(x);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
+  return {date,group:g,kind,indicator:flow?(kind==='water_in'?'Nước thải đầu vào':'Nước thải đầu ra'):waste?'Khối lượng chất thải':detail?'Chi phí chi tiết':f==='revenue'?'Doanh thu':f==='cost'?'Chi phí':'Dữ liệu vận hành',code:String(x.code||x.wasteCode||''),name,quantity,unit,cost,revenue,financialType:f,source:String(x.source||x.sourceFile||kind),status:String(x.status||(x.source==='qr-weigh-approved'?'approved':'')),gross:has(x.gross)?n(x.gross):null,tare:has(x.tare)?n(x.tare):null,net:has(x.net)?n(x.net):(x.source==='qr-weigh-approved'?quantity:null),count:has(x.count)?n(x.count):null,reviewedBy:String(x.reviewedBy||''),reviewedAt:x.reviewedAt||null,sourceSheet:String(x.sourceSheet||''),sourceRow:x.sourceRow||'',note:String(x.note||''),price:has(x.price)?n(x.price):null};
+ }).filter(x=>x&&x.date>=from&&x.date<=to&&(group==='all'||x.group===group));
 }
-function filtered(){
- return records.map(x=>{const g=groupOf(x);return g?rowOf(x,g):null})
- .filter(x=>x&&x.date>=filters.from&&x.date<=filters.to&&(filters.group==='all'||filters.group===x.group));
+export function periodOf(date,mode){
+ if(mode==='day')return date;if(mode==='year')return date.slice(0,4);
+ if(mode==='week'){const d=new Date(date+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
+ return date.slice(0,7);
 }
-function aggregate(rows,m){
- const map=new Map();
- for(const x of rows){
-  const p=periodOf(x.date,m),key=[p,x.group,x.indicator,x.code,x.name,x.unit].join('|');
-  const a=map.get(key)||{period:p,group:x.group,indicator:x.indicator,code:x.code,name:x.name,quantity:null,unit:x.unit,cost:0,count:0};
-  if(x.quantity!==null)a.quantity=(a.quantity||0)+x.quantity;
-  a.cost+=x.cost;a.count++;map.set(key,a);
- }
- return [...map.values()].sort((a,b)=>b.period.localeCompare(a.period)||a.name.localeCompare(b.name,'vi')||a.code.localeCompare(b.code));
+export function aggregateReportRows(rows,mode='month'){
+ const m=new Map();for(const x of rows){const p=periodOf(x.date,mode),k=[p,x.group,x.indicator,x.code,x.name,x.unit,x.financialType].join('|'),a=m.get(k)||{period:p,group:x.group,indicator:x.indicator,code:x.code,name:x.name,quantity:null,unit:x.unit,cost:0,revenue:0,count:0};if(x.quantity!==null)a.quantity=(a.quantity||0)+x.quantity;a.cost+=x.cost;a.revenue+=x.revenue;a.count++;m.set(k,a)}
+ return [...m.values()].sort((a,b)=>b.period.localeCompare(a.period)||a.group.localeCompare(b.group)||a.name.localeCompare(b.name,'vi'));
 }
-function total(rows,key){return rows.reduce((s,x)=>s+Number(x[key]||0),0)}
-function exportWorkbook(group){
- if(!window.XLSX)return alert('Không tải được thư viện Excel.');
- const rows=filtered().filter(x=>!group||x.group===group),detail=aggregate(rows,filters.period);
- const book=XLSX.utils.book_new();
- const add=(name,data)=>{const ws=XLSX.utils.aoa_to_sheet(data);ws['!cols']=[{wch:14},{wch:14},{wch:28},{wch:18},{wch:34},{wch:18},{wch:12},{wch:24},{wch:28}];XLSX.utils.book_append_sheet(book,ws,name)};
- const summary=[['Kỳ','Nhóm','Chỉ tiêu','Mã loại','Loại / hạng mục','Khối lượng','ĐVT','Chi phí / doanh thu (VND)','Số dòng']];
- detail.forEach(x=>summary.push([x.period,x.group,x.indicator,x.code,x.name,x.quantity,x.unit,x.cost,x.count]));
- const raw=[['Ngày','Nhóm','Chỉ tiêu','Mã loại','Loại / hạng mục','Khối lượng','ĐVT','Chi phí / doanh thu (VND)','Nguồn']];
- rows.forEach(x=>raw.push([x.date,x.group,x.indicator,x.code,x.name,x.quantity,x.unit,x.cost,x.source]));
- add('Tong quan',summary);add('Chi tiet',raw);
- const qr=rows.filter(x=>x.group==='Rác thải'&&x.source==='qr-weigh-approved');
- if(!group||group==='Rác thải'){
-  const q=[['Ngày','Mã loại','Loại chất thải','Khối lượng tịnh','ĐVT','Trạng thái nguồn']];
-  qr.forEach(x=>q.push([x.date,x.code,x.name,x.quantity,x.unit,'Đã duyệt']));
-  add('QR da duyet',q);
- }
+function financialTotals(rows,group){
+ const m=new Map();for(const x of rows.filter(r=>r.group===group&&r.financialType)){const k=x.date.slice(0,7)+'|'+x.financialType;if(!m.has(k))m.set(k,[]);m.get(k).push(x)}
+ let cost=0,revenue=0;for(const [k,a] of m){const official=a.filter(x=>x.source==='reconciled'||x.kind==='water_cost_total'||x.kind==='green_cost_total'),use=official.length?official:a.filter(x=>!/reference/.test(x.kind)),v=use.reduce((s,x)=>s+(x.financialType==='cost'?x.cost:x.revenue),0);if(k.endsWith('|cost'))cost+=v;else revenue+=v}return {cost,revenue};
+}
+function units(rows){const m=new Map();for(const x of rows)if(x.quantity!==null&&x.unit)m.set(x.unit,(m.get(x.unit)||0)+x.quantity);return [...m.entries()].sort((a,b)=>a[0].localeCompare(b[0]))}
+export function buildReportSheets(rows,mode='month',from=filters.from,to=filters.to){
+ const summary=[['BÁO CÁO TỔNG HỢP MÔI TRƯỜNG EHS'],['Kỳ báo cáo',from+' → '+to+' · '+mode],[],['Nhóm','Khối lượng','Đơn vị','Chi phí (VND)','Doanh thu (VND)','Số dòng dữ liệu']];
+ for(const g of GROUPS){const a=rows.filter(x=>x.group===g),u=units(a),m=financialTotals(rows,g);if(!u.length)summary.push([g,'','',m.cost,m.revenue,a.length]);else u.forEach((v,i)=>summary.push([i===0?g:'',v[1],v[0],i===0?m.cost:'',i===0?m.revenue:'',i===0?a.length:'']))}
+ summary.push([],['Quy tắc: Không cộng gộp khối lượng khác đơn vị. Chỉ tính QR cân rác có trạng thái Đã duyệt.']);
+ const detail=[['Ngày','Kỳ','Nhóm','Chỉ tiêu','Mã liệu','Loại chất thải / Hạng mục','Khối lượng','Đơn vị','Đơn giá (VND)','Chi phí (VND)','Doanh thu (VND)','Nguồn dữ liệu','Trạng thái duyệt','Nguồn sheet','Dòng Excel','Ghi chú']];
+ for(const x of rows)detail.push([x.date,periodOf(x.date,mode),x.group,x.indicator,x.code,x.name,x.quantity,x.unit,x.price,x.cost||'',x.revenue||'',x.source,x.status==='approved'?'Đã duyệt':x.status||'Không áp dụng',x.sourceSheet,x.sourceRow,x.note]);
+ const qr=[['Ngày cân','Mã liệu','Loại chất thải','Khối lượng gross (kg)','Bao bì / tare (kg)','Khối lượng tịnh (kg)','Số lượt cân','Người duyệt','Thời điểm duyệt','Trạng thái']];
+ for(const x of rows.filter(x=>x.group==='Rác thải'&&x.source==='qr-weigh-approved')){const a=x.reviewedAt,stamp=a?.toDate?.()?.toISOString?.()||(a?.seconds?new Date(a.seconds*1000).toISOString():'');qr.push([x.date,x.code,x.name,x.gross,x.tare,x.net,x.count,x.reviewedBy,stamp,x.status==='approved'?'Đã duyệt':x.status])}
+ const rules=[['Nhóm','Chỉ tiêu','Đơn vị chuẩn','Quy tắc tổng hợp'],['XLNT','Nước thải đầu vào / đầu ra','m³','Theo ngày; tuần bắt đầu thứ Hai; tháng; năm'],['XLNT','Chi phí xử lý XLNT','VND','Ưu tiên dòng chi phí chi tiết có số tiền; đối chiếu tổng chính thức'],['Cây xanh','Chi phí chăm sóc cây xanh','VND','Chi tiết theo hạng mục; mã vật tư nếu đã liên kết'],['Rác thải','Khối lượng theo loại chất thải','kg','QR chỉ lấy batch approved; gộp theo mã liệu và tên loại'],['Rác thải','Chi phí / doanh thu rác','VND','Tách chi phí rác công nghiệp, sinh hoạt, nguy hại và doanh thu phế liệu'],['Bộ lọc','Ngày / Tuần / Tháng / Năm','—','Xuất Excel theo cùng bộ lọc trên màn hình'],['Dữ liệu cũ','Nhập tay và Excel','—','Giữ nguyên; không thay thế hoặc xóa dữ liệu lịch sử 2026']];
+ return {'Tổng quan':summary,'Chi tiết':detail,'QR đã duyệt':qr,'Danh mục & quy ước':rules};
+}
+function styles(){if($('ehsUnifiedReportStyles'))return;const s=document.createElement('style');s.id='ehsUnifiedReportStyles';s.textContent='.ehs-report-shell{display:grid;gap:16px}.ehs-report-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;padding:18px;border:1px solid #dbe7e9;border-radius:16px;background:linear-gradient(135deg,#f5fbfa,#fff)}.ehs-report-toolbar h2{margin:4px 0 6px;font-size:clamp(20px,2.4vw,28px)}.ehs-report-toolbar p{margin:0;color:#52656c;max-width:850px}.ehs-report-eyebrow{font-size:11px;letter-spacing:.12em;font-weight:800;color:#147b79}.ehs-report-filters{display:grid;grid-template-columns:repeat(4,minmax(130px,1fr));gap:12px;padding:14px;background:#f5f8f8;border:1px solid #e0e8e9;border-radius:14px}.ehs-report-filters label{display:grid;gap:6px;font-size:12px;font-weight:750;color:#344b54}.ehs-report-filters select,.ehs-report-filters input{width:100%;min-height:40px;border:1px solid #cbd8dc;border-radius:9px;padding:7px 9px;background:#fff;color:#173b47}.ehs-report-cards{display:grid;gap:16px}.ehs-report-card{border:1px solid #dce6e8;border-radius:16px;background:#fff;overflow:hidden}.ehs-report-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;background:#f7faf9}.ehs-report-card-head h3{margin:3px 0;font-size:19px}.ehs-report-card-head p{margin:0;color:#63757b;font-size:12px}.ehs-report-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:14px 18px}.ehs-report-kpis>div{padding:12px;border:1px solid #e6edef;border-radius:10px;min-width:0}.ehs-report-kpis span{display:block;color:#63757b;font-size:11px}.ehs-report-kpis strong{display:block;margin-top:5px;font-size:16px;overflow-wrap:anywhere}.ehs-report-table-wrap{overflow:auto;border-top:1px solid #e6edef}.ehs-report-table-wrap table{width:100%;border-collapse:collapse;min-width:900px}.ehs-report-table-wrap th,.ehs-report-table-wrap td{padding:9px 11px;border-bottom:1px solid #edf1f2;text-align:left;font-size:12px;vertical-align:top}.ehs-report-table-wrap th{background:#f5f8f8;color:#425960;white-space:nowrap}.ehs-report-qr-inline{margin:0 18px 14px;padding:11px 13px;border-radius:10px;background:#eff8f4;color:#1e5145;font-size:13px}.ehs-report-qr-inline span{display:block;font-size:11px;margin-top:3px}.ehs-report-footnote{margin:0;color:#60737a;font-size:12px}.ehs-report-empty{padding:20px;text-align:center;color:#718087}@media(max-width:760px){.ehs-report-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ehs-report-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.ehs-report-toolbar{padding:14px}}@media(max-width:420px){.ehs-report-filters{grid-template-columns:1fr}.ehs-report-kpis{grid-template-columns:1fr 1fr}.ehs-report-card-head{align-items:flex-start;flex-direction:column}}';document.head.appendChild(s)}
+function exportWorkbook(group=''){
+ if(!window.XLSX)return alert(tr('Không tải được thư viện Excel'));const rows=normalizeReportRows(records,filters.from,filters.to,group||'all'),book=XLSX.utils.book_new(),sheets=buildReportSheets(rows,filters.period,filters.from,filters.to);
+ for(const [name,data] of Object.entries(sheets)){const ws=XLSX.utils.aoa_to_sheet(data),cols=Math.max(...data.map(r=>r.length));ws['!cols']=Array.from({length:cols},(_,i)=>({wch:[14,14,16,28,18,34,16,14,18,20,20,22,18,24,12,40][i]||18}));if(data.length>4)ws['!autofilter']={ref:'A4:'+String.fromCharCode(64+cols)+data.length};XLSX.utils.book_append_sheet(book,ws,name)}
  XLSX.writeFile(book,'EHS_Bao_cao_'+(group?group.replace(/\s/g,'_'):'tong_hop')+'_'+filters.from+'_'+filters.to+'.xlsx');
 }
 function render(){
- const root=$('unifiedReportMount');if(!root)return;
- const rows=filtered(),detail=aggregate(rows,filters.period);
- const cards=GROUPS.filter(g=>filters.group==='all'||filters.group===g).map((g,i)=>{
-  const a=rows.filter(x=>x.group===g),d=detail.filter(x=>x.group===g);
-  const units=new Map();a.forEach(x=>{if(x.quantity!==null&&x.unit)units.set(x.unit,(units.get(x.unit)||0)+x.quantity)});
-  const qr=a.filter(x=>x.source==='qr-weigh-approved');
-  const body=d.map(x=>'<tr><td>'+esc(x.period)+'</td><td>'+esc(x.indicator)+'</td><td>'+esc(x.code||'—')+'</td><td>'+esc(x.name)+'</td><td>'+(x.quantity===null?'—':fmt(x.quantity))+'</td><td>'+esc(x.unit||'—')+'</td><td>'+fmt(x.cost)+'</td></tr>').join('');
-  return '<article class="ehs-report-card ehs-report-card-'+i+'"><header class="ehs-report-card-head"><div><span class="ehs-report-eyebrow">BÁO CÁO '+String(i+1).padStart(2,'0')+'</span><h3>'+g+'</h3><p>'+a.length+' dòng dữ liệu trong kỳ đã chọn</p></div><button type="button" data-export-group="'+esc(g)+'">Xuất Excel</button></header><div class="ehs-report-kpis"><div><span>Khối lượng / lưu lượng</span><strong>'+([...units].map(([u,v])=>fmt(v)+' '+esc(u)).join(' · ')||'—')+'</strong></div><div><span>Chi phí / doanh thu</span><strong>'+fmt(total(a,'cost'))+' VND</strong></div><div><span>Số hạng mục</span><strong>'+d.length+'</strong></div></div>'+(g==='Rác thải'?'<p class="ehs-report-qr-inline"><strong>QR đã duyệt (QR cân rác đã duyệt):</strong> '+fmt(total(qr,'quantity'))+' kg · '+qr.length+' lượt cân <span>Đã gộp trong số liệu rác thải, không cộng thành nhóm riêng.</span></p>':'')+'<div class="ehs-report-table-wrap"><table><thead><tr><th>Kỳ</th><th>Chỉ tiêu</th><th>Mã loại</th><th>Loại / hạng mục</th><th>Khối lượng</th><th>ĐVT</th><th>Chi phí / doanh thu (VND)</th></tr></thead><tbody>'+(body||'<tr><td colspan="7" class="ehs-report-empty">Chưa có dữ liệu thuộc nhóm này trong kỳ đã chọn.</td></tr>')+'</tbody></table></div></article>';
- }).join('');
- root.innerHTML='<div class="ehs-report-shell"><div class="ehs-report-toolbar"><div><span class="ehs-report-eyebrow">EHS · MANAGEMENT REPORTS</span><h2>Báo cáo tổng hợp môi trường</h2><p>Ba nhóm dữ liệu vận hành trên cùng một bộ lọc. Chỉ dữ liệu QR đã phê duyệt mới được đưa vào báo cáo.</p></div><button class="primary" id="rptExportAll" type="button">Xuất toàn bộ Excel</button></div><div class="ehs-report-filters"><label>Nhóm báo cáo<select id="rptGroup"><option value="all">Tất cả nhóm</option><option value="XLNT">XLNT</option><option value="Cây xanh">Cây xanh</option><option value="Rác thải">Rác thải</option></select></label><label>Gom theo<select id="rptPeriod"><option value="day">Ngày</option><option value="week">Tuần</option><option value="month" selected>Tháng</option><option value="year">Năm</option></select></label><label>Từ ngày<input id="rptFrom" type="date" value="'+filters.from+'"></label><label>Đến ngày<input id="rptTo" type="date" value="'+filters.to+'"></label></div><div class="ehs-report-cards">'+(cards||'<div class="ehs-report-empty">Không có dữ liệu trong kỳ đã chọn.</div>')+'</div><p class="ehs-report-footnote">Nguồn: nhật ký môi trường, dữ liệu Excel / nhập tay đã lưu và các lượt cân QR đã duyệt. Dữ liệu chờ duyệt không được tính.</p></div>';
- $('rptGroup').value=filters.group;$('rptPeriod').value=filters.period;
- $('rptGroup').addEventListener('change',e=>{filters.group=e.target.value;render()});
- $('rptPeriod').addEventListener('change',e=>{filters.period=e.target.value;render()});
- $('rptFrom').addEventListener('change',e=>{filters.from=e.target.value;render()});
- $('rptTo').addEventListener('change',e=>{filters.to=e.target.value;render()});
- $('rptExportAll').onclick=()=>exportWorkbook('');
- root.querySelectorAll('[data-export-group]').forEach(b=>b.addEventListener('click',()=>exportWorkbook(b.dataset.exportGroup)));
+ const root=$('unifiedReportMount');if(!root)return;styles();const rows=normalizeReportRows(records,filters.from,filters.to,filters.group),d=aggregateReportRows(rows,filters.period),groups=GROUPS.filter(g=>filters.group==='all'||filters.group===g);
+ const cards=groups.map((g,i)=>{const a=rows.filter(x=>x.group===g),agg=d.filter(x=>x.group===g),u=units(a),money=financialTotals(rows,g),qr=a.filter(x=>x.source==='qr-weigh-approved'),body=agg.map(x=>'<tr><td>'+esc(x.period)+'</td><td>'+esc(tr(x.indicator))+'</td><td>'+esc(x.code||'—')+'</td><td>'+esc(x.name)+'</td><td>'+(x.quantity===null?'—':fmt(x.quantity))+'</td><td>'+esc(x.unit||'—')+'</td><td>'+fmt(x.cost)+'</td><td>'+fmt(x.revenue)+'</td></tr>').join('');
+ return '<article class="ehs-report-card"><header class="ehs-report-card-head"><div><span class="ehs-report-eyebrow">'+esc(tr('BÁO CÁO'))+' '+String(i+1).padStart(2,'0')+'</span><h3>'+esc(tr(g))+'</h3><p>'+fmt(a.length)+' '+esc(tr('dòng dữ liệu trong kỳ đã chọn'))+'</p></div><button type="button" data-export-group="'+esc(g)+'">'+esc(tr('Xuất Excel'))+'</button></header><div class="ehs-report-kpis"><div><span>'+esc(tr('Khối lượng / lưu lượng'))+'</span><strong>'+(u.map(v=>fmt(v[1])+' '+esc(v[0])).join(' · ')||'—')+'</strong></div><div><span>'+esc(tr('Chi phí'))+'</span><strong>'+fmt(money.cost)+' VND</strong></div><div><span>'+esc(tr('Doanh thu'))+'</span><strong>'+fmt(money.revenue)+' VND</strong></div><div><span>'+esc(tr('Số hạng mục'))+'</span><strong>'+fmt(agg.length)+'</strong></div></div>'+(g==='Rác thải'?'<p class="ehs-report-qr-inline"><strong>'+esc(tr('QR đã duyệt'))+':</strong> '+fmt(qr.reduce((s,x)=>s+n(x.net??x.quantity),0))+' kg · '+fmt(qr.reduce((s,x)=>s+n(x.count),0))+' '+esc(tr('lượt cân'))+'<span>'+esc(tr('Chỉ tính các lô đã duyệt; không tính dữ liệu chờ duyệt.'))+'</span></p>':'')+'<div class="ehs-report-table-wrap"><table><thead><tr><th>'+esc(tr('Kỳ'))+'</th><th>'+esc(tr('Chỉ tiêu'))+'</th><th>'+esc(tr('Mã liệu'))+'</th><th>'+esc(tr('Loại / hạng mục'))+'</th><th>'+esc(tr('Khối lượng'))+'</th><th>'+esc(tr('Đơn vị'))+'</th><th>'+esc(tr('Chi phí (VND)'))+'</th><th>'+esc(tr('Doanh thu (VND)'))+'</th></tr></thead><tbody>'+(body||'<tr><td colspan="8" class="ehs-report-empty">'+esc(tr('Chưa có dữ liệu thuộc nhóm này trong kỳ đã chọn.'))+'</td></tr>')+'</tbody></table></div></article>'}).join('');
+ root.innerHTML='<div class="ehs-report-shell"><div class="ehs-report-toolbar"><div><span class="ehs-report-eyebrow">EHS · MANAGEMENT REPORTS</span><h2>'+esc(tr('Báo cáo tổng hợp môi trường'))+'</h2><p>'+esc(tr('Ba nhóm báo cáo XLNT, Cây xanh và Rác thải; số liệu được tổng hợp theo đơn vị gốc và không cộng trùng chi phí chi tiết với tổng chính thức.'))+'</p></div><button class="primary" id="rptExportAll" type="button">'+esc(tr('Xuất toàn bộ Excel (4 sheet)'))+'</button></div><div class="ehs-report-filters"><label>'+esc(tr('Nhóm báo cáo'))+'<select id="rptGroup"><option value="all">'+esc(tr('Tất cả nhóm'))+'</option><option value="XLNT">XLNT</option><option value="Cây xanh">'+esc(tr('Cây xanh'))+'</option><option value="Rác thải">'+esc(tr('Rác thải'))+'</option></select></label><label>'+esc(tr('Gom theo'))+'<select id="rptPeriod"><option value="day">'+esc(tr('Ngày'))+'</option><option value="week">'+esc(tr('Tuần'))+'</option><option value="month">'+esc(tr('Tháng'))+'</option><option value="year">'+esc(tr('Năm'))+'</option></select></label><label>'+esc(tr('Từ ngày'))+'<input id="rptFrom" type="date" value="'+filters.from+'"></label><label>'+esc(tr('Đến ngày'))+'<input id="rptTo" type="date" value="'+filters.to+'"></label></div><div class="ehs-report-cards">'+(cards||'<div class="ehs-report-empty">'+esc(tr('Không có dữ liệu trong kỳ đã chọn.'))+'</div>')+'</div><p class="ehs-report-footnote">'+esc(tr('Nguồn: nhật ký môi trường, chi tiết chi phí Excel / nhập tay và các lượt cân QR đã duyệt. Dữ liệu chờ duyệt không được tính.'))+'</p></div>';
+ $('rptGroup').value=filters.group;$('rptPeriod').value=filters.period;$('rptGroup').onchange=e=>{filters.group=e.target.value;render()};$('rptPeriod').onchange=e=>{filters.period=e.target.value;render()};$('rptFrom').onchange=e=>{filters.from=e.target.value;render()};$('rptTo').onchange=e=>{filters.to=e.target.value;render()};$('rptExportAll').onclick=()=>exportWorkbook();root.querySelectorAll('[data-export-group]').forEach(b=>b.onclick=()=>exportWorkbook(b.dataset.exportGroup));
 }
-function exportExcel(){exportWorkbook('')}
-export function initUnifiedReport(){const root=$('unifiedReportMount');if(root){root.dataset.ready='true';render()}}
+document.addEventListener('ehs-language-change',()=>{if($('unifiedReportMount')?.dataset.ready==='true')render()});
+export function initUnifiedReport(){const r=$('unifiedReportMount');if(r){r.dataset.ready='true';render()}}
 export function setUnifiedReportRecords(rows){records=Array.isArray(rows)?rows.slice():[];if($('unifiedReportMount')?.dataset.ready==='true')render()}
