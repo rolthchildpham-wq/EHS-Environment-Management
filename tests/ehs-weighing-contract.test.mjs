@@ -40,8 +40,8 @@ test('Local queued readings are idempotent and never represented as committed wh
  assert.match(app,/if\(entry\.exists\(\)\)return/);
  assert.match(app,/readQueue\(\)\.filter\(p=>p\.id!==x\.id\)/);
  assert.match(app,/e\?\.code==='resource-exhausted'/);
- assert.match(app,/CHƯA đồng bộ Firebase/);
- assert.match(app,/Firebase hết hạn mức/);
+ assert.match(app,/Chưa thể đồng bộ lên hệ thống website/);
+ assert.match(app,/Hệ thống website tạm thời chưa nhận dữ liệu/);
  assert.match(app,/quotaFailures=Math\.min\(quotaFailures\+1,6\)/);
  assert.doesNotMatch(app,/await loadCurrent\(\);\$\('weightInput'\)\.focus\(\)/);
 });
@@ -61,11 +61,11 @@ test('Admin waste types use an Excel-style table instead of pipe-delimited texta
 
 test('QR guest weighing stays local until an authorized login explicitly submits it',()=>{
  assert.match(page,/id="guestCommit"/);
- assert.match(page,/Đăng nhập để ghi nhận Firebase/);
+ assert.match(page,/Đăng nhập để lưu vào website/);
  assert.match(app,/const guestStorageKey='ehs-weigh-guest-draft-v1'/);
  assert.match(app,/sessionStorage\.setItem\(guestStorageKey/);
  assert.match(app,/if\(guestMode\)writeGuestQueue\(\[\.\.\.current,record\]\);else writeQueue/);
- assert.match(app,/if\(guestMode\)toast\('Đã lưu tạm/);
+ assert.match(app,/if\(guestMode\)\{\$\('saveMessage'\)\.textContent=''/);
  assert.match(app,/signInWithPopup\(auth,new GoogleAuthProvider\(\)\)/);
  assert.match(app,/const guestDraft=readGuestQueue\(\)/);
  assert.match(app,/loadCatalog\(\).*?const guestDraft/s);
@@ -109,3 +109,6 @@ test('QR code and type selector render before Firebase authentication resolves',
  assert.match(app,/function showQr\(\)[\s\S]*?new window\.QRCode/);
  assert.match(app,/\/\/ Render the QR kiosk immediately from the URL; do not wait for Firebase Auth restoration\.\s*setOptions\(\)/);
 });
+
+test('Guest QR reads only the published public waste catalog and never writes official data before authorization',()=>{assert.match(app,/async function loadPublicCatalog\(\)/);assert.match(app,/doc\(db,'public_reports','waste_weigh_catalog'\)/);assert.match(app,/snap\.data\(\)\.published!==true/);assert.match(app,/await loadPublicCatalog\(\)/);assert.match(app,/if\(syncing\|\|!user\|\|!isStaff\(\)/);assert.match(app,/catalogBatch\.set\(doc\(db,'public_reports','waste_weigh_catalog'\)/);assert.match(rules,/year == 'waste_weigh_catalog'/);assert.match(rules,/request\.resource\.data\.categories\.size\(\) <= 100/);});
+test('Guest notices are fixed at top and bottom and do not change after each weighing',()=>{const notice='Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị. Đăng nhập để lưu dữ liệu cân vào hệ thống website.';assert.ok(page.includes(notice));assert.match(app,/const GUEST_NOTICE='Chưa đăng nhập: dữ liệu chỉ lưu tạm trên thiết bị/);assert.match(app,/feedback\(GUEST_NOTICE,true\)/);assert.match(app,/\$\('pendingSync'\)\.textContent=kiosk&&!isStaff\(\)\?GUEST_NOTICE/);assert.match(page,/body\.qr-entry #kioskNotices\{order:4/);});
