@@ -44,19 +44,43 @@ html.ehs-environment-mode #portal{display:none!important}
 .ehs-hub-card:active{transform:translateY(0)}
 .ehs-back-hub{background:#e2f9f8!important;color:#06494e!important;border:1px solid #58b9ba!important;text-decoration:none;border-radius:10px;padding:10px 14px;font-weight:800;min-height:44px;display:inline-flex;align-items:center}
 @media(max-width:1050px){.ehs-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ehs-hub-header{padding:25px}.ehs-hub-card{min-height:235px}.ehs-hub-account{justify-content:flex-start}}@media(max-width:620px){.ehs-hub-grid{grid-template-columns:1fr}}
+/* Mobile Hub: compact cards, short labels, less explanatory copy. */
+.ehs-hub-card h3{line-height:1.25}
+@media(max-width:620px){
+ html.ehs-hub-mode main{padding:10px 12px 22px}
+ .ehs-hub-header{padding:15px 16px;margin-bottom:10px;border-radius:15px;gap:9px}
+ .ehs-hub-header h2{font-size:21px;line-height:1.15;margin:5px 0}
+ .ehs-hub-header p{display:none}
+ .ehs-hub-header small{font-size:9px}
+ .ehs-hub-account{width:100%;gap:6px;justify-content:flex-start}
+ .ehs-hub-account #hubIdentity{font-size:10px;max-width:100%;flex:1 1 100%}
+ .ehs-hub-account button{min-height:34px;padding:6px 10px;font-size:11px}
+ .ehs-hub-language{padding:6px 8px;gap:6px;border-radius:9px}
+ .ehs-hub-language label{font-size:10px}
+ .ehs-hub-language select{min-width:104px;width:104px;min-height:34px;padding:5px 7px;font-size:11px}
+ .ehs-hub-language button{min-height:34px;padding:5px 8px;font-size:11px}
+ .ehs-hub-language #pageTranslationStatus{display:none}
+ #hubNotice{display:none}
+ .ehs-hub-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .ehs-hub-card{min-height:150px;padding:12px 11px;gap:8px;border-radius:14px;box-shadow:0 4px 13px #153c510d}
+ .ehs-hub-card .hub-icon{width:40px;height:40px;font-size:21px;border-radius:11px}
+ .ehs-hub-card h3{font-size:13px;line-height:1.2}
+ .ehs-hub-card p{display:none}
+ .ehs-hub-card .hub-more{font-size:10px;line-height:1.2;margin-top:auto}
+}
 /* The QR shortcut is shown only after the EHS permission matrix is loaded. */
 </style></head><body><header><a class="ehs-back-hub" href="./" aria-label="Trở về trung tâm hệ thống môi trường">← Hub môi trường</a><div><h1><span class="ehs-brand-mark" aria-hidden="true">✦</span><span class="ehs-brand-name">EHS ENVIRONMENT <span>V3.1</span></span></h1><small>Rác thải · Nước thải · Vật tư · Báo cáo quản trị</small></div><div class="controls" style="margin-bottom:0;align-items:center"><div class="account-meta" style="display:flex;flex-direction:column;align-items:flex-end;gap:4px"><span id="mode">Đang tải...</span><small id="designerCredit" style="font-size:12px;color:#bfe7e5;opacity:1">Thiết kế bởi BacPham</small></div> <button id="login">Đăng nhập Google</button> <button id="logout" class="hide">Đăng xuất</button></div></header><main><section id="portal" class="active">
 <div class="ehs-hub">
-  <div class="ehs-hub-header"><div><small>EHS • TOPKEY (VIỆT NAM)</small><h2>TRUNG TÂM HỆ THỐNG MÔI TRƯỜNG</h2><p>Ba lối vào hệ thống • QR cân rác mở công khai • Đăng nhập chỉ khi cần thao tác dữ liệu có phân quyền</p></div>
+  <div class="ehs-hub-header"><div><small>EHS • TOPKEY (VIỆT NAM)</small><h2>TRUNG TÂM MÔI TRƯỜNG</h2><p>Ba lối vào hệ thống • QR cân rác mở công khai • Đăng nhập chỉ khi cần thao tác dữ liệu có phân quyền</p></div>
     <div class="ehs-hub-account"><span id="hubIdentity">Đang xác minh tài khoản EHS…</span><button type="button" id="hubLogin">Đăng nhập Google</button><button type="button" id="hubLogout" hidden>Đăng xuất</button></div>
     <div class="ehs-hub-language"><label for="languageSelect">Ngôn ngữ / Language / 语言<select id="languageSelect" aria-label="Ngôn ngữ"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="zh">中文</option></select></label><button id="translatePageButton" type="button" title="Dịch các ghi chú chưa có trong từ điển, ngay trên thiết bị">Dịch nội dung</button><span id="pageTranslationStatus" role="status" aria-live="polite"></span></div>
   </div>
   <p id="hubNotice" class="notice" role="status" aria-live="polite">QR cân rác có thể mở không cần đăng nhập. Đăng nhập EHS để sử dụng các phân hệ có phân quyền.</p>
   <div id="hubCards" class="ehs-hub-grid">
-    <a class="ehs-hub-card" data-hub="wwtp" href="wwtp/"><span class="hub-icon" aria-hidden="true">◉</span><h3>HỆ THỐNG VẬN HÀNH XLNT</h3><p>Hệ thống SCADA/P&amp;ID toàn màn hình: giám sát, mô phỏng bể/bơm, hóa chất, cảnh báo và báo cáo ca 08:00–08:00</p><span class="hub-more">Vào hệ thống XLNT →</span></a>
-    <a class="ehs-hub-card" data-hub="environment" href="?app=environment"><span class="hub-icon" aria-hidden="true">▥</span><h3>HỆ THỐNG DỮ LIỆU MÔI TRƯỜNG</h3><p>Nhật ký EHS, bản đồ nhà máy, vật tư, hồ sơ môi trường, thống kê, báo cáo và quản trị dữ liệu</p><span class="hub-more">Vào hệ thống dữ liệu EHS →</span></a>
-    <a class="ehs-hub-card" id="hubWasteWeighQr" data-hub="weighing" href="weighing/?kiosk=1"><span class="hub-icon" aria-hidden="true">⚖</span><h3>CÂN RÁC &amp; QR CÂN NHANH</h3><p>Máy tính: quản lý danh sách chờ duyệt, phê duyệt và xem số liệu. Điện thoại: mở màn QR cân nhanh; có thể dùng Guest.</p><span class="hub-more">VÀO QUẢN LÝ / MỞ QR →</span></a>
-    <a class="ehs-hub-card" id="hubMaterialIntakeQr" data-hub="material-intake" href="qr-vat-tu.html"><span class="hub-icon" aria-hidden="true">📦</span><h3>NHẬP VẬT TƯ &amp; QR</h3><p>Phân hệ riêng để nhập kho Cây xanh và XLNT bằng điện thoại; chọn tên/mã vật tư, đơn vị tự động theo danh mục.</p><span class="hub-more">MỞ PHÂN HỆ NHẬP VẬT TƯ →</span></a>
+    <a class="ehs-hub-card" data-hub="wwtp" href="wwtp/"><span class="hub-icon" aria-hidden="true">◉</span><h3>VẬN HÀNH XLNT</h3><p>Hệ thống SCADA/P&amp;ID toàn màn hình: giám sát, mô phỏng bể/bơm, hóa chất, cảnh báo và báo cáo ca 08:00–08:00</p><span class="hub-more">Vào hệ thống XLNT →</span></a>
+    <a class="ehs-hub-card" data-hub="environment" href="?app=environment"><span class="hub-icon" aria-hidden="true">▥</span><h3>DỮ LIỆU EHS</h3><p>Nhật ký EHS, bản đồ nhà máy, vật tư, hồ sơ môi trường, thống kê, báo cáo và quản trị dữ liệu</p><span class="hub-more">Vào hệ thống dữ liệu EHS →</span></a>
+    <a class="ehs-hub-card" id="hubWasteWeighQr" data-hub="weighing" href="weighing/?kiosk=1"><span class="hub-icon" aria-hidden="true">⚖</span><h3>CÂN RÁC &amp; QR</h3><p>Máy tính: quản lý danh sách chờ duyệt, phê duyệt và xem số liệu. Điện thoại: mở màn QR cân nhanh; có thể dùng Guest.</p><span class="hub-more">VÀO QUẢN LÝ / MỞ QR →</span></a>
+    <a class="ehs-hub-card" id="hubMaterialIntakeQr" data-hub="material-intake" href="qr-vat-tu.html"><span class="hub-icon" aria-hidden="true">📦</span><h3>NHẬP VẬT TƯ</h3><p>Phân hệ riêng để nhập kho Cây xanh và XLNT bằng điện thoại; chọn tên/mã vật tư, đơn vị tự động theo danh mục.</p><span class="hub-more">MỞ PHÂN HỆ NHẬP VẬT TƯ →</span></a>
   </div>
 </div></section>
 
