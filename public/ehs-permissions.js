@@ -64,7 +64,7 @@ function renderPanel(){
  '<div class="scroll"><table class="ehs-permission-table"><thead><tr><th>Chức năng</th><th>Admin</th><th>Nhập liệu (Editor)</th><th>Viewer</th></tr></thead><tbody>'+
  actions.map(([key,title,type])=>'<tr'+(key.startsWith('wwtp_')?' class="ehs-wwtp-right-row"':'')+'><td>'+esc(title)+'</td><td><input type="checkbox" checked disabled aria-label="Admin: '+esc(title)+'"></td>'+
  ['editor','viewer'].map(role=>'<td><input type="checkbox" data-ehs-action="'+key+'" data-ehs-role="'+role+'" '+
- (matrix[role]?.[key]?'checked ':'')+(type==='admin'||role==='viewer'&&type!=='view'?'disabled ':'')+
+ (matrix[role]?.[key]?'checked ':'')+(type==='admin'||role==='viewer'&&type!=='view'||key==='qr_in'&&role==='editor'?'disabled ':'')+
  'aria-label="'+(role==='editor'?'Editor':'Viewer')+': '+esc(title)+'"></td>').join('')+'</tr>').join('')+
  '</tbody></table></div><div class="controls"><button id="ehsRightsSave" class="primary" type="button">Lưu phân quyền</button>'+
  '<button id="ehsRightsDefault" type="button">Khôi phục mặc định trên biểu mẫu</button></div>'+
@@ -79,6 +79,7 @@ async function saveMatrix(){
   const action=input.dataset.ehsAction,role=input.dataset.ehsRole;
   if(!input.disabled&&Object.hasOwn(updated[role],action))updated[role][action]=input.checked;
  });
+ updated.editor.qr_in=true;
  const btn=$('ehsRightsSave'),status=$('ehsRightsStatus');btn.disabled=true;
  try{
   await setDoc(doc(currentDb,'settings','ehs_permissions'),{editor:updated.editor,viewer:updated.viewer,updatedBy:currentUser.uid,updatedAt:serverTimestamp()});
