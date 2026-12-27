@@ -149,7 +149,7 @@ export function mountQrStock(database,actor,memberRole,rows,onUpdate){
  '<label>Đơn vị (tự động theo mã)<input id="qrStockUnit" type="text" readonly tabindex="-1" placeholder="Tự hiện theo mã vật tư"></label>'+ 
  '<label>Ghi chú (không bắt buộc)<input id="qrStockNote" maxlength="1000" placeholder="Bộ phận / mục đích sử dụng"></label>'+
  '<button id="qrStockSave" class="primary" type="submit">Lưu giao dịch</button></div></form>'+
- '<div class="qr-qr-link"><div><strong>QR mở Nhật ký trên điện thoại</strong><p class="muted">Chỉ tài khoản Admin/Editor được ghi; vật tư sẽ được chọn trên điện thoại.</p></div><button id="qrLinkCreate" type="button">Tạo QR link</button><a id="qrLinkText" href="?tab=records" target="_blank" rel="noopener">Mở liên kết Nhật ký</a><div id="qrLinkImage" aria-label="Mã QR mở Nhật ký"></div></div>'+
+ '<div class="qr-qr-link"><div><strong>QR mở biểu mẫu nhập vật tư</strong><p class="muted">Chỉ tài khoản Admin/Editor được ghi; vật tư sẽ được chọn trên điện thoại.</p></div><button id="qrLinkCreate" type="button">Tạo QR link</button><a id="qrLinkText" href="?app=environment&tab=records&qr-stock=1#qrStockMount" target="_blank" rel="noopener">Mở liên kết Nhật ký</a><div id="qrLinkImage" aria-label="Mã QR mở Nhật ký"></div></div>'+
  '<div class="qr-stock-utility"><button id="qrStockStart" type="button">Mở camera quét QR</button><button id="qrStockStop" type="button" hidden>Dừng camera</button>'+
  '<label>Nhập mã QR thủ công<input id="qrStockCode" placeholder="Mã vật tư từ QR"></label><button id="qrStockApply" type="button">Chọn mã</button></div>'+
  '<video id="qrStockVideo" playsinline muted hidden></video><p id="qrStockBalance" class="muted"></p>'+
@@ -166,7 +166,7 @@ export function mountQrStock(database,actor,memberRole,rows,onUpdate){
  $('qrStockStart').onclick=startCamera;$('qrStockStop').onclick=stopCamera;
  $('qrStockApply').onclick=()=>selectCode($('qrStockCode').value);
  $('qrLinkCreate').onclick=()=>{
-  const url=new URL(location.pathname,location.origin);url.searchParams.set('app','environment');url.searchParams.set('qr-stock','1');url.hash='qrStockMount';
+  const url=new URL(location.pathname,location.origin);url.searchParams.set('app','environment');url.searchParams.set('tab','records');url.searchParams.set('qr-stock','1');url.hash='qrStockMount';
   $('qrLinkText').href=url.href;$('qrLinkText').textContent=url.href;
   const target=$('qrLinkImage');target.innerHTML='';
   if(typeof window.QRCode==='function')new window.QRCode(target,{text:url.href,width:160,height:160,correctLevel:window.QRCode.CorrectLevel.M});
