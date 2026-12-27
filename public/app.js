@@ -344,7 +344,7 @@ function syncEhsHub(){
  el('hubLogin').hidden=authenticated||authPending;
  el('hubLogout').hidden=!authenticated;
  el('hubIdentity').textContent=authPending?'Đang xác minh phiên EHS…':authenticated?(esc(user.email||'Tài khoản EHS')+(role?' · '+role.toUpperCase():' · chưa được cấp quyền')):'Chưa đăng nhập EHS';
- el('hubNotice').textContent=authPending?'Đang xác minh phiên đăng nhập và phân quyền EHS…':can?'Bạn đã đăng nhập EHS. Chọn một trong ba lối vào bên dưới; QR cân rác cũng hỗ trợ khách chưa đăng nhập.':
+ el('hubNotice').textContent=authPending?'Đang xác minh phiên đăng nhập và phân quyền EHS…':can?'Bạn đã đăng nhập EHS. Chọn phân hệ cần sử dụng bên dưới. QR cân rác và QR nhập vật tư là hai phân hệ riêng.':
   authenticated?'Tài khoản chưa có quyền Hub. Liên hệ Admin để được cấp quyền.':
   'QR cân rác mở công khai không cần đăng nhập. Đăng nhập Google chỉ cần thiết để vào các phân hệ EHS có phân quyền hoặc đồng bộ dữ liệu chính thức.';
 }
