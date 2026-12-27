@@ -99,6 +99,11 @@ export async function loadEhsPermissions(db,user,role){
      const chosen=payload[r]?.[key];
      matrix[r][key]=type==='admin'||r==='viewer'&&type!=='view'?false:(typeof chosen==='boolean'?chosen:matrix[r][key]);
     }
+    // Editor is an authorized data-entry role: QR material intake stays enabled even when an older matrix omitted or disabled this new capability.
+    matrix.editor.qr_in=true;
+   } else {
+    matrix.editor.qr_in=true;
+    }
    }
   }catch(e){console.warn('EHS permissions read failed',e)}
  }
