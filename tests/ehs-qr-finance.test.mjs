@@ -82,16 +82,16 @@ test('Standalone material QR page authenticates EHS members and gates qr_in perm
 });
 
 test('QR material form and page share the exact permission module instance',()=>{
- const page=read('public/ehs-qr-inventory-page.js');
- const stock=read('public/ehs-qr-stock.js');
+ const page=r('public/ehs-qr-inventory-page.js');
+ const stock=r('public/ehs-qr-stock.js');
  const pageImport=page.match(/from ['"]\.\/ehs-permissions\.js([^'"]*)['"]/);
  const stockImport=stock.match(/from ['"]\.\/ehs-permissions\.js([^'"]*)['"]/);
  assert.ok(pageImport&&stockImport);
  assert.equal(pageImport[1],stockImport[1]);
 });
 test('Dedicated QR material page disables browser caching',()=>{
- const html=read('public/qr-vat-tu.html');
- const config=JSON.parse(read('firebase.json'));
+ const html=r('public/qr-vat-tu.html');
+ const config=JSON.parse(r('firebase.json'));
  assert.match(html,/no-cache, no-store, must-revalidate/);
  assert.ok(config.hosting.headers.some(rule=>rule.source==='/qr-vat-tu.html'&&rule.headers.some(h=>h.key==='Cache-Control'&&h.value.includes('no-store'))));
 });
