@@ -61,6 +61,7 @@ jobs:
           node --check public/ehs-public-publish.js
           node --check public/ehs-public-viewer.js
           node --check public/ehs-qr-stock.js
+          node --check public/ehs-qr-inventory-page.js
           node --check public/ehs-simple-finance.js
           node --check public/ehs-permissions.js
           node --check public/wwtp/ehs-auth-guard.js

@@ -36,7 +36,8 @@ test('cost explorer is prominent and connected to authenticated operations',()=>
  assert.match(html,/id="simpleFinanceMount"/);
  assert.match(html,/id="reportViewMode"/);
  assert.match(html,/id="costExplorerMount"/);
- assert.match(html,/id="qrStockMount"/);
+ assert.match(html,/id="hubMaterialIntakeQr"/);
+ assert.doesNotMatch(html,/id="qrStockMount"/);
  assert.match(html,/Thiết kế bởi BacPham/);
  assert.match(app,/initCostExplorer\(\)/);
  assert.match(app,/setCostExplorerRecords\(getAllOperations\(\)\)/);
