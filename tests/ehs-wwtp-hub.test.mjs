@@ -3,11 +3,14 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 
-test('Landing URL is Hub-only, with two independent module links and no embedded SCADA',()=>{
+test('Landing URL is Hub-only, with separate EHS, waste weighing, material intake and WWTP branches',()=>{
  const html=file('public/index.html');
  assert.match(html,/id="portal"/);
  assert.match(html,/HỆ THỐNG VẬN HÀNH XLNT/);
  assert.match(html,/HỆ THỐNG DỮ LIỆU MÔI TRƯỜNG/);
+ assert.match(html,/data-hub="material-intake" href="qr-vat-tu\.html"/);
+ assert.match(html,/CÂN RÁC &amp; QR CÂN NHANH/);
+ assert.match(html,/NHẬP VẬT TƯ &amp; QR/);
  assert.match(html,/href="wwtp\/"[^>]*data-hub="wwtp"|data-hub="wwtp"[^>]*href="wwtp\/"/);
  assert.match(html,/href="\?app=environment"/);
  assert.match(html,/ehs-hub-mode/);
@@ -21,7 +24,7 @@ test('Hub choices navigate to full pages, never EHS application tabs',()=>{
  assert.match(app,/const labels=\{dashboard:/);
  assert.doesNotMatch(app,/wwtpFrame|frame\.src|portal:'Hệ thống Hub'|wwtp:'Vận hành XLNT'/);
  assert.match(app,/document\.querySelectorAll\('\[data-hub\]'\)/);
- assert.match(app,/const allowed=!!user&&!!role&&may\('hub_view'\)/);
+ assert.match(app,/const allowed=!!user&&!!role&&\(target==='material-intake'\?may\('qr_in'\):may\('hub_view'\)/);
  assert.match(app,/target==='wwtp'\?may\('wwtp_view'\)/);
  assert.match(app,/document\.documentElement\.classList\.contains\('ehs-environment-mode'\)/);
  assert.match(html,/html\.ehs-hub-mode main>section:not\(#portal\)\{display:none!important\}/);
