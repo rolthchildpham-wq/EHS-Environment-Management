@@ -14,7 +14,9 @@ try{
 
   await page.goto(origin+'/',{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('#hubCards .ehs-hub-card').first().waitFor();
-  assert.equal(await page.locator('#hubCards .ehs-hub-card:visible').count(),2,device+': exactly two visible Hub tiles');
+  assert.equal(await page.locator('#hubCards .ehs-hub-card:visible').count(),3,device+': three visible Hub tiles including separate material intake');
+  assert.equal(await page.locator('#hubMaterialIntakeQr').isVisible(),true,device+': material intake is a distinct Hub tile');
+  assert.equal(await page.locator('#hubMaterialIntakeQr').getAttribute('href'),'qr-vat-tu.html',device+': material QR opens its own page');
   assert.equal(await page.locator('#hubWasteWeighQr').isVisible(),false,device+': QR shortcut remains hidden until authorized');
   assert.equal(await page.locator('body > header').evaluate(el=>getComputedStyle(el).display),'none',device+': no EHS header on Hub');
   assert.equal(await page.locator('#tabs').evaluate(el=>getComputedStyle(el).display),'none',device+': no EHS tabs on Hub');
@@ -22,7 +24,15 @@ try{
   assert.equal(await page.locator('iframe:visible').count(),0,device+': no SCADA iframe');
   assert.match(await page.locator('[data-hub="wwtp"]').getAttribute('href'),/^wwtp\/$/);
   await page.screenshot({path:`tests/artifacts/hub-${device}.png`});
-  console.log('PASS',device,'Hub-only, 2 visible tiles, no header/tabs/iframe');
+  console.log('PASS',device,'Hub-only, 3 visible tiles with separate material QR, no header/tabs/iframe');
+
+  await page.goto(origin+'/qr-vat-tu.html',{waitUntil:'domcontentloaded',timeout:30000});
+  await page.locator('#authPanel').waitFor({state:'visible',timeout:20000});
+  assert.equal(await page.locator('#qrStockMount').isVisible(),false,device+': material form requires EHS sign-in');
+  assert.match(await page.locator('main').innerText(),/Phân hệ nhập vật tư bằng QR/);
+  assert.doesNotMatch(await page.locator('main').innerText(),/QR cân rác/);
+  await page.screenshot({path:`tests/artifacts/material-intake-${device}.png`});
+  console.log('PASS',device,'standalone material intake route, independent from waste weighing');
 
   await page.goto(origin+'/?app=environment',{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('#dashboard').waitFor({state:'visible',timeout:20000});
