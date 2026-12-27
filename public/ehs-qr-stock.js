@@ -50,7 +50,7 @@ function updateStock(){
 }
 function syncSelectedMaterial(){
  const item=catalog().find(x=>x.code===$('qrStockItem')?.value);
- if(item){$('qrStockName').value=item.name;$('qrStockSearch').value=item.name+' · '+item.code;}
+ if(item){$('qrStockSearch').value=item.name;$('qrStockSearch').value=item.name+' · '+item.code;}
  updateStock();
 }
 function suggestMaterial(){
@@ -58,13 +58,13 @@ function suggestMaterial(){
  const options=catalog().filter(x=>!q||[x.name,x.code].some(z=>z.toLocaleLowerCase('vi').includes(q))).slice(0,40);
  $('qrStockSuggestions').innerHTML=options.map(x=>'<option value="'+esc(x.name+' · '+x.code)+'"></option>').join('');
  const exact=catalog().find(x=>x.name+' · '+x.code===$('qrStockSearch').value||x.code===$('qrStockSearch').value||x.name.toLocaleLowerCase('vi')===String($('qrStockSearch').value||'').trim().toLocaleLowerCase('vi'));
- if(exact){$('qrStockItem').value=exact.code;$('qrStockName').value=exact.name;updateStock()}
+ if(exact){$('qrStockItem').value=exact.code;$('qrStockSearch').value=exact.name;updateStock()}
 }
 function applyMaterialSearch(){
  const term=String($('qrStockSearch')?.value||'').trim();
  const found=catalog().find(x=>x.name+' · '+x.code===term||x.code===term||x.name.toLocaleLowerCase('vi')===term.toLocaleLowerCase('vi'));
  if(!found){status('Chưa có vật tư phù hợp. Hãy chọn tên/mã trong danh sách gợi ý hoặc quét QR.',true);return}
- $('qrStockItem').value=found.code;$('qrStockName').value=found.name;updateStock();status('Đã chọn '+found.name+' · mã '+found.code+' · đơn vị '+found.unit+'.');
+ $('qrStockItem').value=found.code;$('qrStockSearch').value=found.name;updateStock();status('Đã chọn '+found.name+' · mã '+found.code+' · đơn vị '+found.unit+'.');
 }
 function readCode(raw){
  const s=String(raw||'').trim();
@@ -140,7 +140,7 @@ export function mountQrStock(database,actor,memberRole,rows,onUpdate){
  const mount=$('qrStockMount');if(!mount)return;
  stopCamera();
  if(!user||!(may('qr_in')||may('qr_out'))){mount.innerHTML='<div class="panel"><h2>Quét QR · Vật tư</h2><p>Chưa được cấp quyền giao dịch vật tư QR. Liên hệ Admin để thiết lập.</p></div>';return}
- mount.innerHTML='<div class="panel qr-stock-panel"><div class="qr-stock-heading"><div><h2>Quét QR · Nhập / Xuất vật tư</h2><p class="muted">Quét mã QR trên vật tư; dùng danh mục đã có ở sheet Nhập/Xuất. Tự lưu thời gian giao dịch bằng Firebase.</p></div><span class="qr-tag">Giao dịch thực tế</span></div>'+
+ mount.innerHTML='<div class="panel qr-stock-panel"><div class="qr-stock-heading"><div><h2>Quét QR · Nhập / Xuất vật tư</h2><p class="muted">Nhập vật tư theo danh mục Cây xanh / XLNT; tên, mã và đơn vị được tự gợi ý từ danh mục đã nạp. Tự lưu thời gian giao dịch bằng Firebase.</p></div><span class="qr-tag">Giao dịch thực tế</span></div>'+
  '<form id="qrStockForm"><div class="qr-stock-controls"><label>Loại giao dịch<select id="qrStockKind"><option value="stock_out">Xuất / sử dụng</option><option value="stock_in">Nhập kho</option></select></label>'+
  '<div class="qr-category-picker" role="group" aria-label="Chọn nơi sử dụng vật tư"><label><input type="checkbox" id="qrStockWater" checked> XLNT</label><label><input type="checkbox" id="qrStockGreen"> Cây xanh</label></div>'+ 
  '<label>Tên vật tư<input id="qrStockSearch" list="qrStockSuggestions" autocomplete="off" placeholder="Gõ tên hoặc mã để chọn..."><datalist id="qrStockSuggestions"></datalist></label>'+ 
