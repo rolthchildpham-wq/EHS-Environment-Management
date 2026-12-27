@@ -7,15 +7,33 @@
 <script src="firebase-config.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
-:root{font-family:Inter,system-ui,Arial,sans-serif;color:#183746;background:#f3f7f9}*{box-sizing:border-box}body{margin:0}header{background:#123b4a;color:#fff;padding:16px max(16px,calc((100% - 980px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}header h1{font-size:19px;margin:0}header a{color:#fff;text-decoration:none;font-size:14px}main{max-width:980px;margin:24px auto;padding:0 14px}.intro{margin-bottom:16px}.intro h2{margin:0 0 6px;font-size:22px}.intro p{margin:0;color:#617783;font-size:14px}.auth,.access{background:#fff;border:1px solid #dce7eb;border-radius:14px;padding:20px;max-width:540px;margin:38px auto;box-shadow:0 5px 20px #17394a0b}.auth h2,.access h2{margin-top:0}.primary{background:#08766f;color:#fff;border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer}.muted{color:#637985;font-size:13px}#pageStatus{margin-top:12px;color:#9b3029}#qrStockMount{min-height:180px}.qr-stock-panel{border-radius:14px!important}.qr-stock-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px!important}.qr-stock-controls label{display:flex;flex-direction:column;gap:6px}.qr-stock-controls input,.qr-stock-controls select{width:100%;min-height:44px}.qr-stock-controls button{min-height:46px;grid-column:1/-1}.qr-stock-heading{margin-bottom:18px}.qr-stock-heading h2{margin:0 0 6px}.qr-stock-heading p{margin:0}.qr-qr-link{margin-top:18px;padding:14px;background:#f5f9fa;border-radius:10px}.qr-qr-link a{display:block;overflow-wrap:anywhere;margin-top:8px}.qr-qr-link button{margin:8px 0}.qr-stock-utility{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.qr-stock-utility label{display:flex;flex-direction:column;gap:5px}.qr-stock-utility input{min-height:40px}#qrStockVideo{width:100%;max-width:440px;border-radius:12px}.qr-category-picker{display:flex;gap:16px;align-items:center}.qr-category-picker label{display:flex;flex-direction:row;align-items:center}@media(max-width:600px){main{margin:14px auto}.qr-stock-controls{grid-template-columns:1fr!important}.qr-stock-controls button{grid-column:auto}.intro h2{font-size:20px}.qr-stock-panel{padding:14px!important}}
-</style>
+/* Compact mobile-first QR intake page. */
+:root{font-family:Inter,system-ui,Arial,sans-serif;color:#183746;background:#f3f7f9}*{box-sizing:border-box}body{margin:0}header{background:#123b4a;color:#fff;padding:16px max(16px,calc((100% - 980px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}header h1{font-size:19px;margin:0}header a{color:#fff;text-decoration:none;font-size:14px}main{max-width:980px;margin:24px auto;padding:0 14px}.intro{margin-bottom:16px}.intro h2{margin:0 0 4px;font-size:20px}.intro p{margin:0;color:#617783;font-size:14px}.auth,.access{background:#fff;border:1px solid #dce7eb;border-radius:14px;padding:16px;max-width:540px;margin:18px auto;box-shadow:0 5px 20px #17394a0b}.auth h2,.access h2{margin-top:0}.primary{background:#08766f;color:#fff;border:0;border-radius:9px;padding:12px 18px;font-weight:700;cursor:pointer}.muted{color:#637985;font-size:13px}#pageStatus{margin-top:12px;color:#9b3029}#qrStockMount{min-height:180px}.qr-stock-panel{border-radius:14px!important}.qr-stock-controls{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px!important}.qr-stock-controls label{display:flex;flex-direction:column;gap:6px}.qr-stock-controls input,.qr-stock-controls select{width:100%;min-height:44px}.qr-stock-controls button{min-height:46px;grid-column:1/-1}.qr-stock-heading{margin-bottom:18px}.qr-stock-heading h2{margin:0 0 6px}.qr-stock-heading p{margin:0}.qr-qr-link{margin-top:18px;padding:14px;background:#f5f9fa;border-radius:10px}.qr-qr-link a{display:block;overflow-wrap:anywhere;margin-top:8px}.qr-qr-link button{margin:8px 0}.qr-stock-utility{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.qr-stock-utility label{display:flex;flex-direction:column;gap:5px}.qr-stock-utility input{min-height:40px}#qrStockVideo{width:100%;max-width:440px;border-radius:12px}.qr-category-picker{display:flex;gap:16px;align-items:center}.qr-category-picker label{display:flex;flex-direction:row;align-items:center}@media(max-width:600px){main{margin:14px auto}.qr-stock-controls{grid-template-columns:1fr!important}.qr-stock-controls button{grid-column:auto}.intro h2{font-size:20px}.qr-stock-panel{padding:14px!important}}
+@media(max-width:600px){
+ header{padding:11px 14px}
+ header h1{font-size:16px}
+ header a{font-size:12px}
+ main{margin:10px auto;padding:0 11px}
+ .intro{margin-bottom:8px}
+ .intro h2{font-size:17px}
+ .auth,.access{margin:12px auto;padding:14px;border-radius:12px}
+ .auth h2,.access h2{font-size:17px;margin-bottom:6px}
+ .auth p,.access p{font-size:12px;line-height:1.35;margin:5px 0 10px}
+ .qr-stock-panel{padding:12px!important}
+ .qr-stock-heading{margin-bottom:10px}
+ .qr-stock-heading h2{font-size:18px}
+ .qr-stock-controls{gap:9px!important}
+ .qr-stock-controls label{font-size:12px}
+ .qr-stock-controls input,.qr-stock-controls select{min-height:40px}
+ .qr-stock-utility{gap:7px;margin:10px 0}
+}</style>
 </head>
 <body>
 <header><h1>TOPKEY · EHS</h1><a href="./">← Quay về Hub EHS</a></header>
 <main>
-<div class="intro"><h2>Phân hệ nhập vật tư bằng QR</h2><p>Đây là nhánh riêng, không đi qua màn hình QR cân rác. Chỉ tài khoản có quyền QR nhập vật tư mới được ghi dữ liệu chính thức.</p></div>
-<section id="authPanel" class="auth"><h2>Đăng nhập để nhập vật tư</h2><p class="muted">Dùng tài khoản EHS đã được Admin cấp quyền <b>QR nhập vật tư</b>. Không có chế độ Guest cho phiếu nhập kho.</p><button id="loginButton" class="primary" type="button">Đăng nhập Google</button><p id="pageStatus" role="status" aria-live="polite"></p></section>
-<section id="accessPanel" class="access" hidden><h2>Không có quyền nhập vật tư</h2><p>Tài khoản hiện tại chưa được cấp quyền QR nhập vật tư. Vui lòng liên hệ Admin EHS.</p><button id="logoutButton" type="button">Đăng xuất</button></section>
+<div class="intro"><h2>NHẬP VẬT TƯ</h2></div>
+<section id="authPanel" class="auth"><h2>Đăng nhập EHS</h2><button id="loginButton" class="primary" type="button">Đăng nhập Google</button><p id="pageStatus" role="status" aria-live="polite"></p></section>
+<section id="accessPanel" class="access" hidden><h2>Chưa có quyền nhập vật tư</h2><p>Liên hệ Admin EHS để kiểm tra vai trò tài khoản.</p><button id="logoutButton" type="button">Đăng xuất</button></section>
 <div id="qrStockMount" hidden></div>
 </main>
 <script type="module" src="ehs-qr-inventory-page.js?v=20261227dedicated1"></script>
