@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Nhập vật tư bằng QR | EHS TOPKEY</title>
-<meta name="theme-color" content="#123b4a">
+<meta name="theme-color" content="#123b4a"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate"><meta http-equiv="Pragma" content="no-cache"><meta http-equiv="Expires" content="0">
 <script src="firebase-config.js"></script>
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <style>
@@ -22,6 +22,9 @@
  .qr-stock-panel{padding:12px!important}
  .qr-stock-heading{margin-bottom:10px}
  .qr-stock-heading h2{font-size:18px}
+ .qr-stock-heading p,.qr-tag{display:none!important}
+ .qr-qr-link{display:none}
+ .qr-stock-utility{display:none}
  .qr-stock-controls{gap:9px!important}
  .qr-stock-controls label{font-size:12px}
  .qr-stock-controls input,.qr-stock-controls select{min-height:40px}
@@ -36,5 +39,5 @@
 <section id="accessPanel" class="access" hidden><h2>Chưa có quyền nhập vật tư</h2><p>Liên hệ Admin EHS để kiểm tra vai trò tài khoản.</p><button id="logoutButton" type="button">Đăng xuất</button></section>
 <div id="qrStockMount" hidden></div>
 </main>
-<script type="module" src="ehs-qr-inventory-page.js?v=20261227compact2"></script>
+<script type="module" src="ehs-qr-inventory-page.js?v=20261227singleton3"></script>
 </body></html>

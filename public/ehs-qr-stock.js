@@ -1,4 +1,4 @@
-import {may} from './ehs-permissions.js?v=ehs-permissions-1';
+import {may} from './ehs-permissions.js?v=20261227qrgrant1';
 import {collection,doc,serverTimestamp,setDoc} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 const $=id=>document.getElementById(id);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
