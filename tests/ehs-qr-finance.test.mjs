@@ -72,7 +72,7 @@ test('Standalone material QR page authenticates EHS members and gates qr_in perm
  const page=r('public/qr-vat-tu.html'),script=r('public/ehs-qr-inventory-page.js');
  assert.match(page,/<html lang="vi" data-stock-intake-only="true">/);
  assert.match(page,/ehs-qr-inventory-page\.js/);
- assert.match(page,/Đăng nhập để nhập vật tư/);
+ assert.match(page,/Đăng nhập EHS/);
  assert.match(script,/resolveMember\(db,user\)/);
  assert.match(script,/loadEhsPermissions\(db,user,role\)/);
  assert.match(script,/may\('qr_in'\)/);
