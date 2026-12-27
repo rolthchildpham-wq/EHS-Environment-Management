@@ -140,8 +140,9 @@ export function mountQrStock(database,actor,memberRole,rows,onUpdate){
  const mount=$('qrStockMount');if(!mount)return;
  stopCamera();
  if(!user||!(may('qr_in')||may('qr_out'))){mount.innerHTML='<div class="panel"><h2>Quét QR · Vật tư</h2><p>Chưa được cấp quyền giao dịch vật tư QR. Liên hệ Admin để thiết lập.</p></div>';return}
- mount.innerHTML='<div class="panel qr-stock-panel"><div class="qr-stock-heading"><div><h2>Quét QR · Nhập / Xuất vật tư</h2><p class="muted">Nhập vật tư theo danh mục Cây xanh / XLNT; tên, mã và đơn vị được tự gợi ý từ danh mục đã nạp. Tự lưu thời gian giao dịch bằng Firebase.</p></div><span class="qr-tag">Giao dịch thực tế</span></div>'+
- '<form id="qrStockForm"><div class="qr-stock-controls"><label>Loại giao dịch<select id="qrStockKind"><option value="stock_out">Xuất / sử dụng</option><option value="stock_in">Nhập kho</option></select></label>'+
+ const intakeOnly=document.documentElement.dataset.stockIntakeOnly==='true';
+ mount.innerHTML='<div class="panel qr-stock-panel"><div class="qr-stock-heading"><div><h2>'+(intakeOnly?'NHẬP VẬT TƯ BẰNG QR':'Quét QR · Nhập / Xuất vật tư')+'</h2><p class="muted">Nhập vật tư theo danh mục Cây xanh / XLNT; tên, mã và đơn vị được tự gợi ý từ danh mục đã nạp. Tự lưu thời gian giao dịch bằng Firebase.</p></div><span class="qr-tag">Giao dịch thực tế</span></div>'+
+ '<form id="qrStockForm"><div class="qr-stock-controls">'+(intakeOnly?'<select id="qrStockKind" hidden><option value="stock_in">Nhập kho</option></select>':'<label>Loại giao dịch<select id="qrStockKind"><option value="stock_out">Xuất / sử dụng</option><option value="stock_in">Nhập kho</option></select></label>')+
  '<div class="qr-category-picker" role="group" aria-label="Chọn nơi sử dụng vật tư"><label><input type="checkbox" id="qrStockWater" checked> XLNT</label><label><input type="checkbox" id="qrStockGreen"> Cây xanh</label></div>'+ 
  '<label>Tên vật tư<input id="qrStockSearch" list="qrStockSuggestions" autocomplete="off" placeholder="Gõ tên hoặc mã để chọn..."><datalist id="qrStockSuggestions"></datalist></label>'+ 
  '<label>Mã vật tư<select id="qrStockItem" required></select></label>'+
@@ -166,14 +167,14 @@ export function mountQrStock(database,actor,memberRole,rows,onUpdate){
  $('qrStockStart').onclick=startCamera;$('qrStockStop').onclick=stopCamera;
  $('qrStockApply').onclick=()=>selectCode($('qrStockCode').value);
  $('qrLinkCreate').onclick=()=>{
-  const url=new URL(location.pathname,location.origin);url.searchParams.set('app','environment');url.searchParams.set('tab','records');url.searchParams.set('qr-stock','1');url.hash='qrStockMount';
+  const url=intakeOnly?new URL('qr-vat-tu.html',location.href):new URL('qr-vat-tu.html',location.href);
   $('qrLinkText').href=url.href;$('qrLinkText').textContent=url.href;
   const target=$('qrLinkImage');target.innerHTML='';
   if(typeof window.QRCode==='function')new window.QRCode(target,{text:url.href,width:160,height:160,correctLevel:window.QRCode.CorrectLevel.M});
-  else status('Không tải được thư viện tạo QR. Có thể sao chép liên kết Nhật ký.',true);
+  else status('Không tải được thư viện tạo QR. Hãy sao chép liên kết phân hệ nhập vật tư.',true);
  };
  if(!may('qr_in'))$('qrStockKind').querySelector('[value="stock_in"]').remove();
- if(!may('qr_out'))$('qrStockKind').querySelector('[value="stock_out"]').remove();
+ if(intakeOnly||!may('qr_out'))$('qrStockKind').querySelector('[value="stock_out"]')?.remove();
  if(may('qr_in'))$('qrStockKind').value='stock_in';
  refresh();
 }
