@@ -12,6 +12,13 @@ test('QR movement uses authenticated Firestore writes, server timestamp, no auto
  assert.match(qr,/qrStockGreen/);
  assert.match(qr,/qrStockSearch/);
  assert.match(qr,/qrStockSuggestions/);
+ assert.match(qr,/r\.kind==='stock_catalog'/);
+ assert.match(qr,/openingQty/);
+ assert.match(qr,/countUnit\(item\.unit\)/);
+ assert.match(qr,/Vật tư tính theo/);
+ assert.match(qr,/id="qrStockUnit" type="text" readonly/);
+ assert.match(qr,/Tên vật tư<input id="qrStockSearch"/);
+ assert.match(qr,/Mã vật tư<select id="qrStockItem"/);
  assert.doesNotMatch(qr,/stock_opening/);
 });
 test('Only incoming and outgoing material sheets become inventory transactions',()=>{
@@ -37,6 +44,8 @@ test('Journal contains QR entry and reports open in financial overview',()=>{
  assert.match(app,/setCostExplorerView\(mode,/);
  assert.doesNotMatch(app,/stockqr:'QR vật tư'/);
  assert.match(app,/mountQrStock\(db,user,role,getAllOperations,reload\)/);
+ assert.match(app,/qrStockDeepLink=new URLSearchParams\(location\.search\)\.get\('qr-stock'\)==='1'/);
+ assert.match(app,/openQrStockDeepLink\(\)/);
  assert.match(app,/initSimpleFinance\(\)/);
 });
 
@@ -47,6 +56,8 @@ test('QR journal cleanup is safe before the QR form is mounted',()=>{
  assert.match(code,/id="qrStockGreen"/);
  assert.match(code,/qrLinkCreate/);
  assert.match(code,/searchParams\.set\('tab','records'\)/);
+ assert.match(code,/searchParams\.set\('qr-stock','1'\)/);
+ assert.match(code,/searchParams\.set\('app','environment'\)/);
 });
 test('Login navigation opens journal and keeps report controls guarded',()=>{
  const app=r('public/app.js'),html=r('public/index.html');
