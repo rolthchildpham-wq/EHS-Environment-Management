@@ -35,17 +35,19 @@ test('Financial summary does not double count stock purchases and usage',()=>{
  assert.match(fin,/giá trị nhập kho|Giá trị nhập vật tư/);
  assert.match(fin,/mua|purchase/);
 });
-test('Journal contains QR entry and reports open in financial overview',()=>{
+test('QR material intake is a separate Hub branch and never opens the waste weighing/journal route',()=>{
  const index=r('public/index.html'),app=r('public/app.js');
- assert.match(index,/id="qrStockMount"/);
- assert.match(index,/<section id="records"><div id="qrStockMount"><\/div>/);
+ assert.doesNotMatch(index,/id="qrStockMount"/);
+ assert.match(index,/id="hubMaterialIntakeQr" data-hub="material-intake" href="qr-vat-tu\.html"/);
+ assert.match(index,/id="hubWasteWeighQr" data-hub="weighing"/);
+ assert.match(index,/<section id="records"><div class="panel" id="wasteWeighQrCard"/);
  assert.match(index,/id="simpleFinanceMount"/);
  assert.match(index,/id="reportViewMode"/);
  assert.match(app,/setCostExplorerView\(mode,/);
  assert.doesNotMatch(app,/stockqr:'QR vật tư'/);
- assert.match(app,/mountQrStock\(db,user,role,getAllOperations,reload\)/);
- assert.match(app,/qrStockDeepLink=new URLSearchParams\(location\.search\)\.get\('qr-stock'\)==='1'/);
- assert.match(app,/openQrStockDeepLink\(\)/);
+ assert.doesNotMatch(app,/mountQrStock\(/);
+ assert.doesNotMatch(app,/qrStockDeepLink/);
+ assert.match(app,/target==='material-intake'\?may\('qr_in'\)/);
  assert.match(app,/initSimpleFinance\(\)/);
 });
 
@@ -55,13 +57,26 @@ test('QR journal cleanup is safe before the QR form is mounted',()=>{
  assert.match(code,/id="qrStockWater" checked/);
  assert.match(code,/id="qrStockGreen"/);
  assert.match(code,/qrLinkCreate/);
- assert.match(code,/searchParams\.set\('tab','records'\)/);
- assert.match(code,/searchParams\.set\('qr-stock','1'\)/);
- assert.match(code,/searchParams\.set\('app','environment'\)/);
+ assert.match(code,/new URL\('qr-vat-tu\.html',location\.href\)/);
+ assert.match(code,/dataset\.stockIntakeOnly==='true'/);
+ assert.match(code,/if\(intakeOnly\|\|!may\('qr_out'\)\)/);
 });
 test('Login navigation opens journal and keeps report controls guarded',()=>{
  const app=r('public/app.js'),html=r('public/index.html');
  assert.match(app,/requestedTab=new URLSearchParams\(location\.search\)\.get\('tab'\)/);
  assert.match(app,/if\(!summary\|\|!details\|\|!searchLabel\)return/);
- assert.match(html,/id="qrStockMount"/);
+ assert.match(html,/id="hubMaterialIntakeQr"/);
+});
+
+test('Standalone material QR page authenticates EHS members and gates qr_in permission',()=>{
+ const page=r('public/qr-vat-tu.html'),script=r('public/ehs-qr-inventory-page.js');
+ assert.match(page,/<html lang="vi" data-stock-intake-only="true">/);
+ assert.match(page,/ehs-qr-inventory-page\.js/);
+ assert.match(page,/Đăng nhập để nhập vật tư/);
+ assert.match(script,/resolveMember\(db,user\)/);
+ assert.match(script,/loadEhsPermissions\(db,user,role\)/);
+ assert.match(script,/may\('qr_in'\)/);
+ assert.match(script,/collection\(db,'operations'\)/);
+ assert.match(script,/mountQrStock\(db,actor,role,\(\)=>rows,refreshRows\)/);
+ assert.doesNotMatch(script,/weighing\//);
 });
