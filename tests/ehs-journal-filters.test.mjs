@@ -14,7 +14,7 @@ test('Journal detail has local year and month selectors plus visible date column
  const journal=html.slice(html.indexOf('<section id="records"'),html.indexOf('<section id="finance"'));
  for(const id of ['recordYear','recordMonth','recordRows'])assert.ok(journal.includes('id="'+id+'"'),id);
  for(const col of ['<th>Ngày</th>','<th>Tháng</th>','<th>Năm</th>'])assert.ok(journal.includes(col),col);
- assert.match(journal,/id="qrStockMount"/);
+ assert.doesNotMatch(journal,/id="qrStockMount"/);
 });
 test('Journal uses all loaded records, not dashboard global date range',()=>{
  assert.match(app,/function journalRows\(\)/);
