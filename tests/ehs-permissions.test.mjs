@@ -35,3 +35,11 @@ test('EHS app loads permission state before other modules',()=>{
  assert.match(qr,/may\('qr_in'\)/);
  assert.match(qr,/may\('qr_out'\)/);
 });
+
+test('Editor role always retains QR material intake while viewer cannot write',()=>{
+ const policy=read('public/ehs-permissions.js');
+ assert.match(policy,/matrix\.editor\.qr_in=true/);
+ assert.match(policy,/updated\.editor\.qr_in=true/);
+ assert.match(policy,/key==='qr_in'&&role==='editor'/);
+ assert.match(policy,/currentRole==='admin'\|\|Boolean\(matrix\[currentRole\|\|'viewer'\]\?\.\[action\]===true\)/);
+});
