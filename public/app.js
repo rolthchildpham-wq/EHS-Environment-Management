@@ -1,5 +1,4 @@
 import {loadEhsPermissions,may,applyRights} from './ehs-permissions.js?v=20261119weigh1';
-import {mountQrStock,unmountQrStock} from './ehs-qr-stock.js?v=20261227qrstock1';
 import {initSimpleFinance,setSimpleFinanceRecords} from './ehs-simple-finance.js?v=20261116fa';
 import {mountPublicPublisher} from './ehs-public-publish.js?v=20261116a';
 import {initCostExplorer,setCostExplorerRecords,configureCostExplorer,getCostReportRows,setCostExplorerView,setCostExplorerPeriod} from './ehs-cost-detail.js?v=20261116drill2';
@@ -242,7 +241,7 @@ async function reloadEhsData(){
  const snap=await getDocs(query(collection(db,'records'),limit(5000)));
  console.info('[EHS Firestore reads] records:',snap.size,'documents');
  data=snap.docs.map(d=>({...norm(d.data()),_source:'records',_id:d.id})).filter(valid);
- await loadOperations();await loadApprovedWasteWeighing();setCostExplorerRecords(getAllOperations());setSimpleFinanceRecords(getAllOperations());if(role&&['admin','editor'].includes(role)){try{mountQrStock(db,user,role,getAllOperations,reload)}catch(error){console.error('QR refresh failed',error)}}data.push(...getOperationalRecords());
+ await loadOperations();await loadApprovedWasteWeighing();setCostExplorerRecords(getAllOperations());setSimpleFinanceRecords(getAllOperations());data.push(...getOperationalRecords());
  await reviews();updateYearOptions();setUnifiedReportRecords([...data,...reviewData]);render();refreshCompliance();notice('Đã tải '+data.length+' bản ghi dữ liệu gốc/nghiệp vụ và '+reviewData.length+' chứng từ đã duyệt. Bảng báo cáo nghiệp vụ hiển thị chi tiết theo sheet Excel.');
 }
 // Approved QR weigh batches are derived journal records, never duplicate editable import rows.
@@ -289,13 +288,6 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
  document.querySelectorAll('main > section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab));
  document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('active',x===b));
 });
-const qrStockDeepLink=new URLSearchParams(location.search).get('qr-stock')==='1';
-function openQrStockDeepLink(){
- if(!qrStockDeepLink||!user||!role||!(may('qr_in')||may('qr_out')))return;
- const tab=document.querySelector('[data-tab="records"]');
- if(tab&&may('journal'))tab.click();
- requestAnimationFrame(()=>el('qrStockMount')?.scrollIntoView({behavior:'smooth',block:'start'}));
-}
 const environmentMode=document.documentElement.classList.contains('ehs-environment-mode');
 if(environmentMode){
  el('portal').classList.remove('active');
@@ -336,9 +328,10 @@ el('qrChoiceLogin').onclick=async()=>{
 document.querySelectorAll('[data-hub]').forEach(link=>link.addEventListener('click',event=>{
  const target=link.dataset.hub;
  if(target==='weighing'){event.preventDefault();pendingQrEntry=true;continueQrEntry();return;}
- const allowed=!!user&&!!role&&may('hub_view')&&
+ if(target==='material-intake'&&(!user||!role||!may('qr_in'))){event.preventDefault();el('hubNotice').textContent=!user?'Đăng nhập EHS để mở phân hệ nhập vật tư.': 'Tài khoản chưa được cấp quyền QR nhập vật tư. Liên hệ Admin.';if(!user)el('hubLogin').focus();return;}
+ const allowed=!!user&&!!role&&(target==='material-intake'?may('qr_in'):may('hub_view')&&
    (target==='wwtp'?may('wwtp_view'):
-    ['dashboard','journal','reports','map','compliance'].some(key=>may(key)));
+    ['dashboard','journal','reports','map','compliance'].some(key=>may(key))));
  if(allowed)return;
  event.preventDefault();
  const status=el('hubNotice');
@@ -478,6 +471,6 @@ el('logout').onclick=()=>auth&&signOut(auth);
 if(window.EHS_FIREBASE_CONFIG){
  const app=initializeApp(window.EHS_FIREBASE_CONFIG);installAppCheck(app);
  auth=getAuth(app);db=getFirestore(app);
- onAuthStateChanged(auth,async u=>{const revision=++authRevision;user=u;role=null;authPending=!!u;syncEhsHub();el('login').classList.toggle('hide',!!u);el('logout').classList.toggle('hide',!u);if(!u){authPending=false;syncEhsHub();continueQrEntry();await loadEhsPermissions(null,null,null);el('mode').textContent='Chưa đăng nhập';unmountQrStock();mountMemberAdmin(db,null,null);mountBusinessAudit(db,null,null);mountPublicPublisher(db,null,null,()=>[]);mountDataReset(db,null,null,null);unmountOperations();unmountInventory();setCostExplorerRecords([]);await configureCostExplorer(null,null);await mountFactoryMap(db,null,null);await mountCompliance(db,null,null,getAllOperations);data=[];reviewData=[];render();return}try{const membership=await resolveMember(db,u);if(revision!==authRevision)return;role=membership?.role||null;await loadEhsPermissions(db,u,role);if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();if(document.documentElement.classList.contains('ehs-hub-mode')){el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');return}mountMemberAdmin(db,u,role);mountBusinessAudit(db,u,role);mountPublicPublisher(db,u,role,()=>({operations:getAllOperations(),costs:getCostReportRows(String(el('publicPublishYear')?.value||new Date().getFullYear()))}));mountDataReset(db,u,role,reload);if(role){mountOperations(db,u,role,reload);mountInventory(db,u,role,reload,may('inventory_write'));try{mountQrStock(db,u,role,getAllOperations,reload)}catch(error){console.error('QR initialization failed',error)}}else{unmountOperations();unmountInventory();unmountQrStock();}await mountFactoryMap(db,u,role);await mountCompliance(db,u,role,getAllOperations);el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');if(role){await reload();openQrStockDeepLink();await configureCostExplorer(db,role);applyRights();}else notice('Chưa được cấp quyền; tạo members/'+u.uid+' trong Firestore Console.')}catch(e){if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();el('hubNotice').textContent='Không xác minh được quyền EHS: '+e.message;notice(e.message)}});
+ onAuthStateChanged(auth,async u=>{const revision=++authRevision;user=u;role=null;authPending=!!u;syncEhsHub();el('login').classList.toggle('hide',!!u);el('logout').classList.toggle('hide',!u);if(!u){authPending=false;syncEhsHub();continueQrEntry();await loadEhsPermissions(null,null,null);el('mode').textContent='Chưa đăng nhập';mountMemberAdmin(db,null,null);mountBusinessAudit(db,null,null);mountPublicPublisher(db,null,null,()=>[]);mountDataReset(db,null,null,null);unmountOperations();unmountInventory();setCostExplorerRecords([]);await configureCostExplorer(null,null);await mountFactoryMap(db,null,null);await mountCompliance(db,null,null,getAllOperations);data=[];reviewData=[];render();return}try{const membership=await resolveMember(db,u);if(revision!==authRevision)return;role=membership?.role||null;await loadEhsPermissions(db,u,role);if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();if(document.documentElement.classList.contains('ehs-hub-mode')){el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');return}mountMemberAdmin(db,u,role);mountBusinessAudit(db,u,role);mountPublicPublisher(db,u,role,()=>({operations:getAllOperations(),costs:getCostReportRows(String(el('publicPublishYear')?.value||new Date().getFullYear()))}));mountDataReset(db,u,role,reload);if(role){mountOperations(db,u,role,reload);mountInventory(db,u,role,reload,may('inventory_write'));}else{unmountOperations();unmountInventory();}await mountFactoryMap(db,u,role);await mountCompliance(db,u,role,getAllOperations);el('mode').textContent=u.email+' · '+(role||'chưa cấp quyền');if(role){await reload();await configureCostExplorer(db,role);applyRights();}else notice('Chưa được cấp quyền; tạo members/'+u.uid+' trong Firestore Console.')}catch(e){if(revision!==authRevision)return;authPending=false;syncEhsHub();continueQrEntry();el('hubNotice').textContent='Không xác minh được quyền EHS: '+e.message;notice(e.message)}});
 }else{el('mode').textContent='Chưa cấu hình Firebase';el('login').classList.add('hide');render();notice('Chưa kết nối Firebase Web App. Thêm cấu hình từ Project settings để kích hoạt.')}
 
