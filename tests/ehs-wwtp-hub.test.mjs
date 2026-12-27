@@ -6,11 +6,11 @@ const file=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 test('Landing URL is Hub-only, with separate EHS, waste weighing, material intake and WWTP branches',()=>{
  const html=file('public/index.html');
  assert.match(html,/id="portal"/);
- assert.match(html,/HỆ THỐNG VẬN HÀNH XLNT/);
- assert.match(html,/HỆ THỐNG DỮ LIỆU MÔI TRƯỜNG/);
+ assert.match(html,/VẬN HÀNH XLNT/);
+ assert.match(html,/DỮ LIỆU EHS/);
  assert.match(html,/data-hub="material-intake" href="qr-vat-tu\.html"/);
- assert.match(html,/CÂN RÁC &amp; QR CÂN NHANH/);
- assert.match(html,/NHẬP VẬT TƯ &amp; QR/);
+ assert.match(html,/CÂN RÁC &amp; QR/);
+ assert.match(html,/NHẬP VẬT TƯ/);
  assert.match(html,/href="wwtp\/"[^>]*data-hub="wwtp"|data-hub="wwtp"[^>]*href="wwtp\/"/);
  assert.match(html,/href="\?app=environment"/);
  assert.match(html,/ehs-hub-mode/);
