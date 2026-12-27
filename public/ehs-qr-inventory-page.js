@@ -2,7 +2,7 @@ import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-
 import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {getFirestore,collection,getDocs,query,limit} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
 import {resolveMember} from './member-admin.js?v=20261112f';
-import {loadEhsPermissions,may} from './ehs-permissions.js?v=20261119weigh1';
+import {loadEhsPermissions,may} from './ehs-permissions.js?v=20261227qrgrant1';
 import {mountQrStock,unmountQrStock} from './ehs-qr-stock.js?v=20261227intakeonly1';
 import {installAppCheck} from './app-check.js';
 const $=id=>document.getElementById(id);
