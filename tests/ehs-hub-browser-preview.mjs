@@ -29,7 +29,7 @@ try{
   await page.goto(origin+'/qr-vat-tu.html',{waitUntil:'domcontentloaded',timeout:30000});
   await page.locator('#authPanel').waitFor({state:'visible',timeout:20000});
   assert.equal(await page.locator('#qrStockMount').isVisible(),false,device+': material form requires EHS sign-in');
-  assert.match(await page.locator('main').innerText(),/Phân hệ nhập vật tư bằng QR/);
+  assert.match(await page.locator('main').innerText(),/NHẬP VẬT TƯ/);
   assert.doesNotMatch(await page.locator('main').innerHTML(),/href=["']weighing\//);
   assert.equal(await page.locator('#wasteWeighQrCard').count(),0,device+': no waste weighing card on material page');
   await page.screenshot({path:`tests/artifacts/material-intake-${device}.png`});
