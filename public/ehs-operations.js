@@ -17,9 +17,9 @@ const notify=s=>{if(el('opsMessage'))el('opsMessage').textContent=s};
 const fields=[
  ['date','Ngày','date'],['kind','Nghiệp vụ','kind'],['name','Tên rác / vật tư / chỉ tiêu','text'],
  ['code','Mã vật tư','text'],['nameZh','Tên tiếng Trung','text'],['group','Nhóm rác / nhóm chi phí','text'],
- ['quantity','Số lượng / m³ trong ngày','number'],['unit','Đơn vị','text'],['meter','Chỉ số đồng hồ hiện tại','number'],
+ ['quantity','Sản lượng / khối lượng','number'],['unit','Đơn vị','text'],['meter','Chỉ số đồng hồ hiện tại','number'],
  ['previous','Chỉ số đồng hồ trước','number'],['spec','Quy cách','text'],['worker','Nhân viên','text'],
- ['price','Đơn giá (VND)','number'],['amount','Thành tiền (VND)','number'],
+ ['price','Đơn giá (VND/đơn vị)','number'],['amount','Thành tiền (VND)','number'],
  ['consumedQuantity','Tiêu thụ / khối lượng','number'],['consumedUnit','Đơn vị tiêu thụ','text'],['costGroup','Nhóm chi phí','text'],['note','Ghi chú','text']
 ];
 function manualModel(){
