@@ -12,8 +12,9 @@ const num=v=>{if(typeof v==='number')return Number.isFinite(v)?v:NaN;const s=Str
 let db=null,user=null,role=null,catalog=[],transactions=[],openingBalances=[],refresh=null,busy=false;
 
 function openingFor(item,year){return openingBalances.find(x=>x.code===item.code&&Number(x.year)===Number(year));}
+function currentOpening(item){return openingBalances.filter(x=>x.code===item.code&&String(x.date||'')<=day()).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]||null;}
 function balanceOf(item){
- const latest=openingBalances.filter(x=>x.code===item.code&&String(x.date||'')<=day()).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0];
+ const latest=currentOpening(item);
  const baseDate=latest?.date||'2025-01-01',baseQty=latest?Number(latest.quantity||0):Number(item.openingQty||0);
  const moves=transactions.filter(x=>x.code===item.code&&x.date>=baseDate);
  return baseQty+moves.reduce((sum,x)=>sum+Number(x.quantity||0)*(x.kind==='stock_in'?1:-1),0);
@@ -165,7 +166,7 @@ async function submitMove(){
 }
 function exportCsv(){
  const rows=[['Mã vật tư','Tên','Nhóm','Quy cách','Đơn vị','Tồn đầu kỳ','Nhập lũy kế','Xuất lũy kế','Tồn theo sổ','Tồn an toàn','Đơn giá']];
- for(const x of catalog)rows.push([x.code,x.name,categoryLabel(x.category),x.spec,x.unit,x.openingQty,transactions.filter(t=>t.code===x.code&&t.kind==='stock_in').reduce((s,t)=>s+Number(t.quantity||0),0),transactions.filter(t=>t.code===x.code&&t.kind==='stock_out').reduce((s,t)=>s+Number(t.quantity||0),0),balanceOf(x),x.safetyStock,x.unitPrice]);
+ for(const x of catalog)rows.push([x.code,x.name,categoryLabel(x.category),x.spec,x.unit,(currentOpening(x)?.quantity??x.openingQty),transactions.filter(t=>t.code===x.code&&t.kind==='stock_in').reduce((s,t)=>s+Number(t.quantity||0),0),transactions.filter(t=>t.code===x.code&&t.kind==='stock_out').reduce((s,t)=>s+Number(t.quantity||0),0),balanceOf(x),x.safetyStock,x.unitPrice]);
  const csv='\uFEFF'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='EHS_Ton_kho_vat_tu.csv';a.click();URL.revokeObjectURL(url);
 }
