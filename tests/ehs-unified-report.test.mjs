@@ -44,3 +44,14 @@ test('report normalization keeps waste codes and date filtering',()=>{
  ],'2026-02-01','2026-02-28','Rác thải');
  assert.equal(rows.length,1);assert.equal(rows[0].code,'180103');assert.equal(rows[0].name,'Bao bì nhựa');
 });
+
+test('manual electricity is classified as XLNT usage and cost',()=>{
+ const rows=normalizeReportRows([
+  {date:'2026-01-15',kind:'electricity',name:'Điện năng trạm bơm/khuấy',quantity:13510,unit:'kWh',price:2800,amount:28924910,source:'Nhập tay'}
+ ],'2026-01-01','2026-01-31','XLNT');
+ assert.equal(rows.length,1);
+ assert.equal(rows[0].quantity,13510);
+ assert.equal(rows[0].unit,'kWh');
+ assert.equal(rows[0].cost,28924910);
+ assert.equal(rows[0].financialType,'cost');
+});
