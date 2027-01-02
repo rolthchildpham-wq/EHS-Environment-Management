@@ -9,7 +9,7 @@ const money=x=>Number(x||0).toLocaleString('vi-VN',{maximumFractionDigits:2});
 const flowKeys={industrial_cost:'Chi phí rác công nghiệp',domestic_cost:'Chi phí rác sinh hoạt',hazardous_cost:'Chi phí rác nguy hại',scrap_revenue:'Doanh thu phế liệu'};
 const signedWaste=x=>x===null||x===undefined?'—':(x>0?'+':'')+money(x);
 const cashFlow=r=>r.kind==='monthly_master'&&Object.hasOwn(flowKeys,r.name)?(r.name==='scrap_revenue'?Math.abs(r.quantity):-Math.abs(r.quantity)):null;
-const kinds={waste:'Rác thải (A.1)',water_in:'Nước xử lý (A.2)',water_out:'Nước xả (A.2)',stock_in:'Nhập kho (入库)',stock_out:'Xuất kho (出库)',stock_opening:'Tồn đầu kỳ (收发存)',stock_catalog:'Danh mục vật tư',water_cost_month:'Chi tiết chi phí XLNT (A.3)',water_cost_total:'Tổng chi phí XLNT (A.3)',green_cost_detail:'Chi tiết cây xanh (C)',green_cost_total:'Tổng chi phí cây xanh (C)',water_cost_reference:'Chi phí phụ biểu tham chiếu',waste_finance_month:'Thu chi rác tháng',monthly_reference:'Tham chiếu báo cáo tháng',waste_detail_reference:'Chi tiết rác tham chiếu',scrap_detail_reference:'Phế liệu tham chiếu'};
+const kinds={waste:'Rác thải (A.1)',water_in:'Nước thải đầu vào (m³)',water_out:'Nước thải đầu ra (m³)',electricity:'Điện năng (kWh)',stock_in:'Nhập kho (入库)',stock_out:'Xuất kho (出库)',stock_opening:'Tồn đầu kỳ (收发存)',stock_catalog:'Danh mục vật tư',water_cost_month:'Chi phí XLNT theo hạng mục (A.3)',water_cost_total:'Tổng chi phí XLNT (A.3)',green_cost_detail:'Chi tiết cây xanh (C)',green_cost_total:'Tổng chi phí cây xanh (C)',water_cost_reference:'Chi phí phụ biểu tham chiếu',waste_finance_month:'Thu chi rác tháng',monthly_reference:'Tham chiếu báo cáo tháng',waste_detail_reference:'Chi tiết rác tham chiếu',scrap_detail_reference:'Phế liệu tham chiếu'};
 let db=null,user=null,role=null,pending=[],operations=[],refreshFn=null,lastWarning=[],lastFound=[],selected=0,lastFinancial=null;
 let operationsLoadedAt=0,operationsLoadPromise=null;
 const READ_CACHE_MS=120000;
@@ -17,9 +17,9 @@ const notify=s=>{if(el('opsMessage'))el('opsMessage').textContent=s};
 const fields=[
  ['date','Ngày','date'],['kind','Nghiệp vụ','kind'],['name','Tên rác / vật tư / chỉ tiêu','text'],
  ['code','Mã vật tư','text'],['nameZh','Tên tiếng Trung','text'],['group','Nhóm rác / nhóm chi phí','text'],
- ['quantity','Số lượng / m³ trong ngày','number'],['unit','Đơn vị','text'],['meter','Chỉ số đồng hồ hiện tại','number'],
+ ['quantity','Sản lượng / khối lượng','number'],['unit','Đơn vị','text'],['meter','Chỉ số đồng hồ hiện tại','number'],
  ['previous','Chỉ số đồng hồ trước','number'],['spec','Quy cách','text'],['worker','Nhân viên','text'],
- ['price','Đơn giá (VND)','number'],['amount','Thành tiền (VND)','number'],
+ ['price','Đơn giá (VND/đơn vị)','number'],['amount','Thành tiền (VND)','number'],
  ['consumedQuantity','Tiêu thụ / khối lượng','number'],['consumedUnit','Đơn vị tiêu thụ','text'],['costGroup','Nhóm chi phí','text'],['note','Ghi chú','text']
 ];
 function manualModel(){
@@ -29,6 +29,7 @@ function manualModel(){
    waste:['date','kind','name','nameZh','group','quantity','unit','note'],
    water_in:['date','kind','quantity','unit','meter','previous','note'],
    water_out:['date','kind','quantity','unit','meter','previous','note'],
+   electricity:['date','kind','name','quantity','unit','price','amount','note'],
    stock_in:['date','kind','code','name','spec','quantity','unit','worker','price','amount','note'],
    stock_opening:['date','kind','code','name','spec','quantity','unit','note'],
    stock_out:['date','kind','code','name','spec','quantity','unit','worker','note'],
@@ -45,7 +46,7 @@ function manualModel(){
     (k==='date'?'value="'+new Date().toISOString().slice(0,10)+'"':'')+' placeholder="'+safe(label)+'"></label>';
  }).join('');
  const unit=el('opsManualFields').querySelector('[data-op-field="unit"]');
- if(unit)unit.value=kind==='waste'?'kg':kind.startsWith('water_')&&kind!=='water_cost_month'?'m³':(['water_cost_month','water_cost_total','green_cost_detail','green_cost_total','waste_finance_month'].includes(kind))?'VND':'';
+ if(unit)unit.value=kind==='waste'?'kg':kind==='electricity'?'kWh':kind.startsWith('water_')&&kind!=='water_cost_month'?'m³':(['water_cost_month','water_cost_total','green_cost_detail','green_cost_total','waste_finance_month'].includes(kind))?'VND':'';
 }
 function formRecord(){
  const kind=el('opsKind').value,obj={kind,quantity:NaN,sourceFile:'Nhập tay',sourceSheet:'Manual',sourceRow:Date.now(),year:0};
@@ -54,7 +55,7 @@ function formRecord(){
   obj[k]=['quantity','meter','previous','price','amount','consumedQuantity'].includes(k)?(x.value.trim()===''?null:Number(x.value)):x.value.trim();
  });
  if((kind==='water_in'||kind==='water_out')&&obj.quantity===null&&Number.isFinite(obj.meter)&&Number.isFinite(obj.previous))obj.quantity=obj.meter-obj.previous;
- if(kind==='stock_in'&&obj.amount===null&&Number.isFinite(obj.price)&&Number.isFinite(obj.quantity))obj.amount=obj.quantity*obj.price;
+ if(['stock_in','electricity'].includes(kind)&&obj.amount===null&&Number.isFinite(obj.price)&&Number.isFinite(obj.quantity))obj.amount=obj.quantity*obj.price;
  return obj;
 }
 function validate(r){
@@ -62,6 +63,7 @@ function validate(r){
  const err=validateOperation(r);if(err)return err;
  if(['stock_in','stock_out','stock_opening'].includes(r.kind)&&!String(r.code||'').trim())return 'Thiếu mã vật tư';
  if(r.kind==='waste'&&!String(r.name||'').trim())return 'Thiếu tên loại rác';
+ if(r.kind==='electricity'&&(!String(r.name||'').trim()||!Number.isFinite(Number(r.price))||Number(r.price)<0||!Number.isFinite(Number(r.amount))||Number(r.amount)<0))return 'Điện năng cần tên chỉ tiêu, đơn giá và thành tiền hợp lệ';
  if((r.kind==='water_in'||r.kind==='water_out')&&r.meter!=null&&r.previous!=null&&Number(r.meter)<Number(r.previous))return 'Chỉ số đồng hồ hiện tại nhỏ hơn lần trước';
  return '';
 }
@@ -372,6 +374,10 @@ export function getOperationalRecords(){
   if(x.kind==='monthly_master'&&x.spec==='master-map-v2'&&['expense','income'].includes(String(x.group||''))){
    const labels={industrial_cost:'Chi phí rác công nghiệp',hazardous_cost:'Chi phí rác nguy hại',domestic_cost:'Chi phí rác sinh hoạt',scrap_revenue:'Doanh thu phế liệu'};
    records.push({date:x.date,kind:x.group==='income'?'revenue':'cost',value:x.quantity,amount:x.quantity,unit:'VND',name:labels[x.name]||x.name||'',code:x.code||'',group:x.group,source:'monthly-master-detail',sourceFile:x.sourceFile||'',sourceSheet:x.sourceSheet||'',sourceRow:x.sourceRow||0,_source:'operations',_id:x.id});
+   continue;
+  }
+  if(x.kind==='electricity'){
+   records.push({date:x.date,kind:'electricity',value:x.quantity,quantity:x.quantity,unit:x.unit||'kWh',name:x.name||'Điện năng',amount:x.amount??(Number(x.quantity||0)*Number(x.price||0)),price:x.price??null,note:x.note||'',source:'operations',sourceFile:x.sourceFile||'',sourceSheet:x.sourceSheet||'',sourceRow:x.sourceRow||0,_source:'operations',_id:x.id});
    continue;
   }
   if(!['waste','water_in','water_out','stock_in','stock_out'].includes(x.kind))continue;
