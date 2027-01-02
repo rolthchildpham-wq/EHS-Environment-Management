@@ -47,6 +47,7 @@ jobs:
         run: |
           node --check public/app.js
           node --check public/ehs-unified-report.js
+          node --check public/ehs-inventory.js
           node --check public/member-admin.js
           node --check public/ehs-operations.js
           node --check public/ehs-excel-adapters.js
