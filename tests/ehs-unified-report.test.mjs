@@ -28,3 +28,19 @@ test('Excel follows four-sheet template and separates QR gross, tare and net',()
  const s=buildReportSheets(normalizeReportRows(input,'2026-01-01','2026-01-31'),'month','2026-01-01','2026-01-31');
  assert.deepEqual(Object.keys(s),['Tổng quan','Chi tiết','QR đã duyệt','Danh mục & quy ước']);assert.equal(s['Chi tiết'][0].length,16);assert.equal(s['QR đã duyệt'][1][3],20);assert.equal(s['QR đã duyệt'][1][4],2);assert.equal(s['QR đã duyệt'][1][5],18);
 });
+
+test('monthly master expense rows are searchable as itemized waste costs',()=>{
+ const rows=normalizeReportRows([
+  {date:'2026-01-01',kind:'cost',value:600,unit:'VND',name:'waste_cost',source:'reconciled'},
+  {date:'2026-01-01',kind:'cost',value:200,amount:200,unit:'VND',name:'Chi phí rác công nghiệp',source:'monthly-master-detail'},
+  {date:'2026-01-01',kind:'cost',value:300,amount:300,unit:'VND',name:'Chi phí rác nguy hại',source:'monthly-master-detail'}
+ ],'2026-01-01','2026-01-31','Rác thải');
+ assert.equal(rows.filter(x=>x.source==='monthly-master-detail').reduce((s,x)=>s+x.cost,0),500);
+});
+test('report normalization keeps waste codes and date filtering',()=>{
+ const rows=normalizeReportRows([
+  {date:'2026-02-02',kind:'waste',value:10,unit:'kg',name:'Bao bì nhựa',code:'180103'},
+  {date:'2026-03-02',kind:'waste',value:20,unit:'kg',name:'Bùn thải',code:'120202'}
+ ],'2026-02-01','2026-02-28','Rác thải');
+ assert.equal(rows.length,1);assert.equal(rows[0].code,'180103');assert.equal(rows[0].name,'Bao bì nhựa');
+});

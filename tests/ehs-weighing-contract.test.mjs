@@ -195,7 +195,7 @@ test('Reports render as three compact category cards and approved QR weights sta
  assert.match(report,/value="week"/);
  assert.match(report,/value="year"/);
  assert.match(styles,/#reports \.ehs-report-card/);
- assert.match(ehs,/ehs-unified-report\.js\?v=20261226report3/);
+ assert.match(ehs,/ehs-unified-report\.js\?v=20270102searchcost1/);
 });
 
 test('Kiosk clearly confirms Firebase save and distinguishes Guest local drafts',()=>{

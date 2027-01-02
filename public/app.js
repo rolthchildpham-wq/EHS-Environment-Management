@@ -7,11 +7,11 @@ import {initCompliance,mountCompliance,refreshCompliance} from './ehs-compliance
 import {installI18n,t} from './i18n.js?v=20261226i18n8';
 import {mountDataReset} from './data-reset.js?v=20261112f';
 import {mountBusinessAudit,auditReviewStatus,editJournalSource,deleteJournalSource,voidApprovedWeighing} from './ehs-audit.js?v=20261120edit1';
-import {mountOperations,unmountOperations,loadOperations,invalidateOperationsCache,getOperationalRecords,getAllOperations,renderOperationsReport} from './ehs-operations.js?v=20261116stockqr2';
-import {mountInventory,unmountInventory} from './ehs-inventory.js?v=20261226inventory1';
+import {mountOperations,unmountOperations,loadOperations,invalidateOperationsCache,getOperationalRecords,getAllOperations,renderOperationsReport} from './ehs-operations.js?v=20270102searchcost1';
+import {mountInventory,unmountInventory} from './ehs-inventory.js?v=20270102searchcost1';
 import {resolveMember,mountMemberAdmin} from './member-admin.js?v=20261112f';
 import {installAppCheck} from './app-check.js';
-import {initUnifiedReport,setUnifiedReportRecords} from './ehs-unified-report.js?v=20261226report3';
+import {initUnifiedReport,setUnifiedReportRecords} from './ehs-unified-report.js?v=20270102searchcost1';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,onAuthStateChanged,signOut,setPersistence,browserLocalPersistence} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
 import {getFirestore,collection,doc,getDoc,addDoc,getDocs,query,where,limit,serverTimestamp} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';

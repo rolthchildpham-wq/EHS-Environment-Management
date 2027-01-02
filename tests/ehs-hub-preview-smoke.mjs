@@ -24,7 +24,7 @@ async function served(path, matches = []) {
 }
 
 const hub = await served('/', [
-  ['Hub visible', /TRUNG TÂM HỆ THỐNG MÔI TRƯỜNG/],
+  ['Hub visible', /TRUNG TÂM MÔI TRƯỜNG/],
   ['WWTP independent destination', /href="wwtp\/"/],
   ['Environment destination', /href="\?app=environment"/],
   ['Hub only mode', /ehs-hub-mode/]
