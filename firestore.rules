@@ -225,6 +225,8 @@ service cloud.firestore {
           ? (request.resource.data.kind in ['stock_in','stock_out'] && allowed('inventory_write'))
           : request.resource.data.sourceFile == 'Inventory Catalog'
             ? (request.resource.data.kind == 'stock_catalog' && allowed('inventory_write'))
+            : request.resource.data.sourceFile == 'Inventory Opening'
+              ? (request.resource.data.kind == 'stock_opening' && allowed('inventory_write'))
             : request.resource.data.sourceFile == 'Nhập tay'
               ? allowed('manual_entry')
               : allowed('excel_import')
@@ -266,7 +268,19 @@ service cloud.firestore {
       && request.resource.data.createdBy == request.auth.uid
       && request.resource.data.createdAt == request.time;
     // Reimport changed Excel cells in place; source identity remains immutable.
-    allow update: if resource.data.kind == 'stock_catalog'
+    allow update: if resource.data.kind == 'stock_opening'
+      ? (allowed('inventory_write')
+        && request.resource.data.kind == 'stock_opening'
+        && request.resource.data.sourceFile == 'Inventory Opening'
+        && request.resource.data.sourceSheet == 'Tồn đầu năm'
+        && request.resource.data.code == resource.data.code
+        && request.resource.data.year == resource.data.year
+        && request.resource.data.date == resource.data.date
+        && request.resource.data.quantity is number && request.resource.data.quantity >= 0
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['quantity','note','updatedBy','updatedAt']))
+      : resource.data.kind == 'stock_catalog'
       ? (allowed('inventory_write')
         && request.resource.data.kind == 'stock_catalog'
         && request.resource.data.sourceFile == 'Inventory Catalog'
