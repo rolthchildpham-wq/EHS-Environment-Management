@@ -35,7 +35,7 @@ function render(){
  const costByCode=new Map();for(const x of selectedMoves.filter(x=>x.kind==='stock_in')){const item=catalog.find(c=>c.code===x.code)||{},key=x.code;const old=costByCode.get(key)||{code:key,name:item.name||x.name||'',amount:0,quantity:0,unit:item.unit||x.unit||''};old.amount+=Number(x.amount??Number(x.quantity||0)*Number(x.price??item.unitPrice??0));old.quantity+=Number(x.quantity||0);costByCode.set(key,old)}
  const totalPurchase=[...costByCode.values()].reduce((s,x)=>s+x.amount,0);
  const below=catalog.filter(x=>balanceOf(x)<Number(x.safetyStock||0));
- const yearMoves=transactions.filter(x=>year==='all'||String(x.date||'').startsWith(year));
+ const yearMoves=selectedMoves;
  const inQty=yearMoves.filter(x=>x.kind==='stock_in').reduce((s,x)=>s+Number(x.quantity||0),0);
  const outQty=yearMoves.filter(x=>x.kind==='stock_out').reduce((s,x)=>s+Number(x.quantity||0),0);
  $('invStats').innerHTML=[
@@ -47,8 +47,8 @@ function render(){
  ].map(([a,b,c])=>'<div class="stat"><div class="muted">'+esc(a)+'</div><strong>'+b+'</strong><small>'+esc(c)+'</small></div>').join('');
  $('invCatalogRows').innerHTML=shown.map(x=>{
   const bal=balanceOf(x),low=bal<Number(x.safetyStock||0);
-  const ins=transactions.filter(t=>t.code===x.code&&t.kind==='stock_in'&&(year==='all'||String(t.date).startsWith(year))).reduce((s,t)=>s+Number(t.quantity||0),0);
-  const outs=transactions.filter(t=>t.code===x.code&&t.kind==='stock_out'&&(year==='all'||String(t.date).startsWith(year))).reduce((s,t)=>s+Number(t.quantity||0),0);
+  const ins=transactions.filter(t=>t.code===x.code&&t.kind==='stock_in'&&(t.date>=range.from&&t.date<=range.to)).reduce((s,t)=>s+Number(t.quantity||0),0);
+  const outs=transactions.filter(t=>t.code===x.code&&t.kind==='stock_out'&&(t.date>=range.from&&t.date<=range.to)).reduce((s,t)=>s+Number(t.quantity||0),0);
   return '<tr><td>'+esc(x.code)+'</td><td><b>'+esc(x.name)+'</b><small class="muted" style="display:block">'+esc(x.spec||'')+'</small></td><td>'+esc(x.unit||'')+'</td><td>'+esc(categoryLabel(x.category))+'</td><td>'+fmt(x.openingQty)+'</td><td>'+fmt(ins)+'</td><td>'+fmt(outs)+'</td><td><b>'+fmt(bal)+'</b>'+(low?' <span class="badge">Dưới mức an toàn</span>':'')+'</td><td>'+fmt(x.safetyStock)+'</td><td>'+fmt(x.unitPrice)+' ₫</td></tr>';
  }).join('')||'<tr><td colspan="10">Không có vật tư phù hợp.</td></tr>';
  $('invMoveRows').innerHTML=summary.slice(0,500).map(x=>'<tr><td>'+esc(x.period)+'</td><td><span class="badge">'+(x.kind==='stock_in'?'NHẬP':'XUẤT')+'</span></td><td>'+esc(x.code)+'</td><td>'+esc(x.name)+'</td><td>'+fmt(x.quantity)+'</td><td>'+esc(x.unit)+'</td><td>'+fmt(x.amount)+' ₫</td><td>'+fmt(x.count)+'</td></tr>').join('')||'<tr><td colspan="8">Chưa có giao dịch trong kỳ.</td></tr>';
