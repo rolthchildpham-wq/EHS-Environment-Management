@@ -26,7 +26,7 @@ service cloud.firestore {
        get(permissionsPath()).data.get(role(), {}).get('inventory_view', true) == true);
   }
   function validRole(r) { return r in ['admin','editor','viewer']; }
-  function validKind(k) { return k in ['waste','water_in','water_out','stock_in','stock_out','cost','revenue']; }
+  function validKind(k) { return k in ['waste','water_in','water_out','electricity','stock_in','stock_out','cost','revenue']; }
   function validEntry(d) {
     return d.keys().hasAll(['date','kind','value','unit','name','note','source','createdBy','createdAt'])
       && d.date is string && d.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
