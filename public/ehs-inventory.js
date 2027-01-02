@@ -77,7 +77,8 @@ async function load(){
  const snap=await getDocs(query(collection(db,'operations'),where('kind','in',['stock_catalog','stock_in','stock_out','stock_opening']),limit(5000)));
  const rows=snap.docs.map(d=>({id:d.id,...d.data()}));
  catalog=rows.filter(x=>x.kind==='stock_catalog').map(x=>({id:x.id,code:x.code,name:x.name,spec:x.spec||'',unit:x.unit||'',safetyStock:Number(x.previous||0),group:x.group||'',category:categoryOf(x.group),unitPrice:Number(x.price||0),openingQty:Number(x.quantity||0)})).sort((a,b)=>String(a.code).localeCompare(String(b.code)));
- transactions=rows.filter(x=>['stock_in','stock_out'].includes(x.kind)&&x.code&&x.date&&Number.isFinite(Number(x.quantity)));\n openingBalances=rows.filter(x=>x.kind==='stock_opening'&&x.code&&x.date&&Number.isFinite(Number(x.quantity)));
+ transactions=rows.filter(x=>['stock_in','stock_out'].includes(x.kind)&&x.code&&x.date&&Number.isFinite(Number(x.quantity)));
+ openingBalances=rows.filter(x=>x.kind==='stock_opening'&&x.code&&x.date&&Number.isFinite(Number(x.quantity)));
  render();renderOpeningRows();
 }
 function parseCatalogWorkbook(book,fileName){
