@@ -9,7 +9,7 @@ const day=()=>new Date().toISOString().slice(0,10);
 const categoryLabel=c=>c==='green'?'Cây xanh':'XLNT';
 const categoryOf=s=>/樹木護理用品|cây xanh/i.test(String(s||''))?'green':/廢水處理物料|xlnt/i.test(String(s||''))?'wwtp':'';
 const num=v=>{if(typeof v==='number')return Number.isFinite(v)?v:NaN;const s=String(v??'').trim().replace(/\s/g,'');if(!s)return NaN;if(s.includes(',')&&s.includes('.'))return Number(s.lastIndexOf(',')>s.lastIndexOf('.')?s.replace(/\./g,'').replace(',','.'):s.replace(/,/g,''));return Number(s.replace(',','.'))};
-let db=null,user=null,role=null,catalog=[],transactions=[],openingBalances=[],refresh=null,busy=false;
+let db=null,user=null,role=null,catalog=[],transactions=[],openingBalances=[],refresh=null,busy=false,canManageCatalog=false;
 
 function openingFor(item,year){return openingBalances.find(x=>x.code===item.code&&Number(x.year)===Number(year));}
 function currentOpening(item){return openingBalances.filter(x=>x.code===item.code&&String(x.date||'')<=day()).sort((a,b)=>String(b.date).localeCompare(String(a.date)))[0]||null;}
@@ -73,6 +73,27 @@ function updateItemHint(){
  if(!hint)return;
  hint.textContent=item?item.spec+' · '+item.unit+' · Tồn theo sổ: '+fmt(balanceOf(item))+' · Tồn an toàn: '+fmt(item.safetyStock):'Chọn mã vật tư đã có trong danh mục.';
 }
+async function seedCatalogFromRepository(){
+ if(!canManageCatalog||!db||!user||!window.XLSX)return false;
+ status('Chưa có danh mục. Đang nạp danh mục Cây xanh & XLNT từ workbook chuẩn…');
+ const fileName='3.(綠化樹木和廢水處理)工作流程管理2026_XuấtNhậpVậtTư.xlsx';
+ const url='https://raw.githubusercontent.com/rolthchildpham-wq/EHS-Environment-Management/main/'+encodeURIComponent(fileName);
+ const response=await fetch(url,{cache:'no-store'});
+ if(!response.ok)throw Error('Không tải được workbook danh mục ('+response.status+').');
+ const book=window.XLSX.read(await response.arrayBuffer(),{type:'array',cellDates:true});
+ const parsed=parseCatalogWorkbook(book,fileName);
+ if(!parsed.items.length)throw Error('Workbook không có mã vật tư hợp lệ.');
+ const batch=writeBatch(db),now=serverTimestamp();
+ parsed.items.forEach(x=>batch.set(doc(db,'operations','inventory_catalog_'+x.code),{
+  date:'2025-01-01',kind:'stock_catalog',quantity:x.openingQty,unit:x.unit,name:x.name,code:x.code,spec:x.spec,
+  previous:x.safetyStock,price:x.unitPrice,group:x.group,note:'Danh mục tự nạp từ workbook chuẩn; tồn đầu kỳ nguồn 收发存 được giữ riêng.',
+  sourceSheet:'编码中心',sourceRow:x.sourceRow,sourceFile:'Inventory Catalog',year:2025,
+  importId:'inventory-catalog-'+x.code,createdBy:user.uid,createdAt:now,updatedBy:user.uid,updatedAt:now
+ },{merge:true}));
+ await batch.commit();
+ status('Đã nạp '+parsed.items.length+' mã vật tư từ workbook chuẩn. Hãy nhập tồn đầu năm theo số kiểm kê thực tế.');
+ return true;
+}
 async function load(){
  if(!db||!user||!role)return;
  const snap=await getDocs(query(collection(db,'operations'),where('kind','in',['stock_catalog','stock_in','stock_out','stock_opening']),limit(5000)));
@@ -80,6 +101,10 @@ async function load(){
  catalog=rows.filter(x=>x.kind==='stock_catalog').map(x=>({id:x.id,code:x.code,name:x.name,spec:x.spec||'',unit:x.unit||'',safetyStock:Number(x.previous||0),group:x.group||'',category:categoryOf(x.group),unitPrice:Number(x.price||0),openingQty:Number(x.quantity||0)})).sort((a,b)=>String(a.code).localeCompare(String(b.code)));
  transactions=rows.filter(x=>['stock_in','stock_out'].includes(x.kind)&&x.code&&x.date&&Number.isFinite(Number(x.quantity)));
  openingBalances=rows.filter(x=>x.kind==='stock_opening'&&x.code&&x.date&&Number.isFinite(Number(x.quantity)));
+ if(!catalog.length&&canManageCatalog){
+  const seeded=await seedCatalogFromRepository();
+  if(seeded)return load();
+ }
  render();renderOpeningRows();
 }
 function parseCatalogWorkbook(book,fileName){
@@ -171,13 +196,13 @@ function exportCsv(){
  const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='EHS_Ton_kho_vat_tu.csv';a.click();URL.revokeObjectURL(url);
 }
 export function mountInventory(database,actor,actorRole,onRefresh,canWrite=true){
- db=database;user=actor;role=actorRole;refresh=onRefresh;
+ db=database;user=actor;role=actorRole;refresh=onRefresh;canManageCatalog=!!canWrite;
  const host=$('inventoryMount');if(!host)return;
  host.innerHTML='<div class="panel"><div class="ehs-section-label"><div><h2>Quản lý vật tư Cây xanh & XLNT</h2><p class="muted">Danh mục theo 编码中心 · Phiếu nhập theo 入库 · Phiếu xuất theo 出库 · Tồn đối chiếu 收发存.</p></div><button id="invExport" type="button">Xuất tồn kho CSV</button></div><div class="controls"><label>Nhóm<select id="invCategory"><option value="all">Tất cả</option><option value="green">Cây xanh</option><option value="wwtp">XLNT</option></select></label><label>Gom theo<select id="invPeriod"><option value="day">Ngày</option><option value="week">Tuần</option><option value="month" selected>Tháng</option></select></label><label>Từ ngày<input id="invFrom" type="date" value="2026-01-01"></label><label>Đến ngày<input id="invTo" type="date" value="2026-12-31"></label><label>Tìm mã / tên<input id="invSearch" type="search" placeholder="Mã hoặc tên vật tư"></label></div><div class="stats" id="invStats"></div></div><div class="panel"><div class="ehs-section-label"><div><h3>Tồn đầu năm</h3><p class="muted">Nhập số lượng tồn thực tế đầu năm theo từng mã; tách riêng với phiếu nhập/xuất.</p></div><button id="invOpeningSave" class="primary" type="button">Lưu tồn đầu năm</button></div><div class="controls"><label>Năm tồn<select id="invOpeningYear">'+Array.from({length:8},(_,i)=>'<option value="'+(new Date().getFullYear()-3+i)+'" '+(new Date().getFullYear()-3+i===new Date().getFullYear()?'selected':'')+'>'+(new Date().getFullYear()-3+i)+'</option>').join('')+'</select></label><label>Nhóm vật tư<select id="invOpeningCategory"><option value="green">Cây xanh</option><option value="wwtp">XLNT</option></select></label></div><div class="scroll"><table><thead><tr><th>Mã</th><th>Vật tư / hóa chất</th><th>ĐVT</th><th>Số lượng tồn đầu năm</th><th>Trạng thái</th></tr></thead><tbody id="invOpeningRows"></tbody></table></div></div><div class="grid"><div class="panel"><h3>Nhập danh mục từ workbook</h3><p class="muted">Đọc hai sheet 编码中心 và 收发存. Tồn đầu kỳ được giữ riêng; không nhập sheet ghi nhận sử dụng hoặc biến báo cáo tồn thành giao dịch.</p><div class="controls"><label>Workbook Excel<input id="invFile" type="file" accept=".xlsx,.xls"></label><button id="invImport" class="primary" type="button">Đọc & cập nhật danh mục</button><button id="invGoImport" type="button">Nạp lịch sử phiếu nhập/xuất</button></div><p id="invImportPreview" class="notice"></p></div><div class="panel"><h3>Lập phiếu nhập / xuất</h3><div class="controls"><label>Nghiệp vụ<select id="invMoveKind"><option value="stock_in">Nhập kho</option><option value="stock_out">Xuất kho</option></select></label><label>Ngày<input id="invDate" type="date" value="'+day()+'"></label><label>Mã vật tư<select id="invCode"></select></label><label>Số lượng<input id="invQty" type="number" min="0.001" step="any"></label><label>Người nhận / người phát<input id="invWorker" type="text" maxlength="100"></label><label>Ghi chú<input id="invNote" type="text" maxlength="1400"></label></div><p id="invItemHint" class="notice"></p><button id="invSave" class="primary" type="button">Lưu phiếu</button></div></div><div class="panel"><h3>Danh mục & tồn kho theo mã</h3><div class="scroll"><table><thead><tr><th>Mã</th><th>Vật tư</th><th>Đơn vị</th><th>Nhóm</th><th>Tồn đầu</th><th>Nhập kỳ</th><th>Xuất kỳ</th><th>Tồn theo sổ</th><th>Tồn an toàn</th><th>Đơn giá</th></tr></thead><tbody id="invCatalogRows"></tbody></table></div><p class="muted">Tồn theo sổ = tồn đầu kỳ trong 收发存 + tổng phiếu nhập − tổng phiếu xuất đã lưu từ 01/01/2025. Số liệu chỉ phản ánh các giao dịch đã được nạp vào hệ thống.</p></div><div class="panel"><h3>Chi phí nhập theo mã vật tư</h3><strong id="invCostTotal">0 VND</strong><div class="scroll"><table><thead><tr><th>Mã</th><th>Tên vật tư</th><th>Số lượng nhập</th><th>Chi phí nhập (VND)</th></tr></thead><tbody id="invCostRows"></tbody></table></div></div><div class="panel"><h3>Giao dịch theo kỳ</h3><div class="scroll"><table><thead><tr><th>Kỳ</th><th>Loại</th><th>Mã</th><th>Tên vật tư</th><th>Số lượng</th><th>Đơn vị</th><th>Thành tiền (VND)</th><th>Số phiếu</th></tr></thead><tbody id="invMoveRows"></tbody></table></div><p class="muted">Ngày/tuần/tháng được gom theo bộ lọc. Chi phí nhập không cộng trùng với chi phí sử dụng.</p></div><p id="invStatus" class="notice" role="status" aria-live="polite">Đang tải danh mục và giao dịch…</p>';
  $('invCategory').onchange=render;$('invOpeningCategory').onchange=renderOpeningRows;$('invOpeningYear').onchange=renderOpeningRows;$('invOpeningSave').onclick=saveOpeningBalances;$('invPeriod').onchange=render;$('invFrom').onchange=render;$('invTo').onchange=render;$('invSearch').oninput=e=>{const pos=e.target.selectionStart;render();const input=$('invSearch');input.focus();input.setSelectionRange(pos,pos)};$('invCode').onchange=updateItemHint;
  $('invImport').hidden=!canWrite;$('invSave').hidden=!canWrite;
  $('invImport').hidden=!canWrite;$('invSave').hidden=!canWrite;$('invGoImport').hidden=!canWrite;
  $('invImport').onclick=importCatalog;$('invSave').onclick=submitMove;$('invExport').onclick=exportCsv;$('invGoImport').onclick=()=>document.querySelector('[data-tab="import"]')?.click();
- void load().then(()=>status('Đã tải '+catalog.length+' mã vật tư và '+transactions.length+' giao dịch nhập/xuất.')).catch(e=>status('Lỗi tải kho vật tư: '+e.message));
+ void load().then(()=>{if(catalog.length)status('Đã tải '+catalog.length+' mã vật tư và '+transactions.length+' giao dịch nhập/xuất.');}).catch(e=>status('Lỗi tải kho vật tư: '+e.message));
 }
-export function unmountInventory(){db=null;user=null;role=null;catalog=[];transactions=[];openingBalances=[];refresh=null;busy=false;if($('inventoryMount'))$('inventoryMount').innerHTML='';}
+export function unmountInventory(){db=null;user=null;role=null;catalog=[];transactions=[];openingBalances=[];refresh=null;busy=false;canManageCatalog=false;if($('inventoryMount'))$('inventoryMount').innerHTML='';}
