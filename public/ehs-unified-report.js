@@ -7,7 +7,7 @@ let records=[],filters={group:'all',period:'month',from:'2026-01-01',to:'2026-12
 const dateOf=x=>String(x.date||'').slice(0,10);
 function groupOf(x){
  const k=String(x.kind||''),s=(String(x.nameVi||x.name||'')+' '+String(x.group||x.costGroup||'')).toLowerCase();
- if(['water_in','water_out','water_cost_month','water_cost_total','water_cost_reference'].includes(k)||(['cost','revenue'].includes(k)&&/water|xlnt|nuoc thai/.test(s)))return 'XLNT';
+ if(['water_in','water_out','electricity','water_cost_month','water_cost_total','water_cost_reference'].includes(k)||(['cost','revenue'].includes(k)&&/water|xlnt|nuoc thai/.test(s)))return 'XLNT';
  if(['green_cost_detail','green_cost_total'].includes(k)||(k==='cost'&&/green|cay xanh/.test(s)))return 'Cây xanh';
  if(['waste','waste_finance_month','waste_detail_reference','scrap_detail_reference'].includes(k))return 'Rác thải';
  if(k==='monthly_master'&&/waste|rác|scrap|rac|industrial|domestic|hazardous|công nghiệp|nguy hại|sinh hoạt/.test(s))return 'Rác thải';
@@ -16,20 +16,20 @@ function groupOf(x){
 function financeType(x){
  const k=String(x.kind||''),s=String(x.name||x.nameVi||'').toLowerCase(),g=String(x.group||'').toLowerCase();
  if(k==='revenue'||/revenue|scrap_revenue|doanh thu|tiền thu/.test(s)||g==='income')return 'revenue';
- if(k==='cost'||['water_cost_month','water_cost_total','green_cost_detail','green_cost_total','waste_finance_month'].includes(k)||(k==='monthly_master'&&(/_cost$/.test(s)||g==='expense'))||/_cost$/.test(s)||g==='expense')return 'cost';if(k==='monthly_master'&&(/revenue/.test(s)||g==='income'))return 'revenue';return '';
+ if(k==='cost'||['electricity','water_cost_month','water_cost_total','green_cost_detail','green_cost_total','waste_finance_month'].includes(k)||(k==='monthly_master'&&(/_cost$/.test(s)||g==='expense'))||/_cost$/.test(s)||g==='expense')return 'cost';if(k==='monthly_master'&&(/revenue/.test(s)||g==='income'))return 'revenue';return '';
 }
 export function normalizeReportRows(input,from='1900-01-01',to='2100-12-31',group='all'){
  return (Array.isArray(input)?input:[]).map(x=>{
   const kind=String(x.kind||''),g=groupOf(x);if(!g)return null;
-  const name=String(x.nameVi||x.name||x.group||'Chưa phân loại'),flow=['water_in','water_out'].includes(kind),waste=kind==='waste',detail=['water_cost_month','green_cost_detail'].includes(kind),f=financeType(x);
+  const name=String(x.nameVi||x.name||x.group||'Chưa phân loại'),flow=['water_in','water_out','electricity'].includes(kind),waste=kind==='waste',detail=['water_cost_month','green_cost_detail'].includes(kind),f=financeType(x);
   let quantity=null,unit=String(x.unit||'');
-  if(flow||waste){quantity=n(x.value??x.quantity);unit=unit||(flow?'m³':'kg')}
+  if(flow||waste){quantity=n(x.value??x.quantity);unit=unit||(kind==='electricity'?'kWh':flow?'m³':'kg')}
   else if(detail){quantity=has(x.consumedQuantity)?n(x.consumedQuantity):null;unit=String(x.consumedUnit||'')}
   let cost=0,revenue=0;
   if(f==='cost')cost=Math.abs(n(x.amount??(String(x.unit||'').toUpperCase().includes('VND')||kind==='monthly_master'?x.value??x.quantity:0)));
   if(f==='revenue')revenue=Math.abs(n(x.amount??x.value??x.quantity));
   const date=dateOf(x);if(!/^\d{4}-\d{2}-\d{2}$/.test(date))return null;
-  return {date,group:g,kind,indicator:flow?(kind==='water_in'?'Nước thải đầu vào':'Nước thải đầu ra'):waste?'Khối lượng chất thải':detail?'Chi phí chi tiết':f==='revenue'?'Doanh thu':f==='cost'?'Chi phí':'Dữ liệu vận hành',code:String(x.code||x.wasteCode||''),name,quantity,unit,cost,revenue,financialType:f,source:String(x.source||x.sourceFile||kind),status:String(x.status||(x.source==='qr-weigh-approved'?'approved':'')),gross:has(x.gross)?n(x.gross):null,tare:has(x.tare)?n(x.tare):null,net:has(x.net)?n(x.net):(x.source==='qr-weigh-approved'?quantity:null),count:has(x.count)?n(x.count):null,reviewedBy:String(x.reviewedBy||''),reviewedAt:x.reviewedAt||null,sourceSheet:String(x.sourceSheet||''),sourceRow:x.sourceRow||'',note:String(x.note||''),price:has(x.price)?n(x.price):null};
+  return {date,group:g,kind,indicator:flow?(kind==='water_in'?'Nước thải đầu vào':kind==='water_out'?'Nước thải đầu ra':'Điện năng tiêu thụ'):waste?'Khối lượng chất thải':detail?'Chi phí chi tiết':f==='revenue'?'Doanh thu':f==='cost'?'Chi phí':'Dữ liệu vận hành',code:String(x.code||x.wasteCode||''),name,quantity,unit,cost,revenue,financialType:f,source:String(x.source||x.sourceFile||kind),status:String(x.status||(x.source==='qr-weigh-approved'?'approved':'')),gross:has(x.gross)?n(x.gross):null,tare:has(x.tare)?n(x.tare):null,net:has(x.net)?n(x.net):(x.source==='qr-weigh-approved'?quantity:null),count:has(x.count)?n(x.count):null,reviewedBy:String(x.reviewedBy||''),reviewedAt:x.reviewedAt||null,sourceSheet:String(x.sourceSheet||''),sourceRow:x.sourceRow||'',note:String(x.note||''),price:has(x.price)?n(x.price):null};
  }).filter(x=>x&&x.date>=from&&x.date<=to&&(group==='all'||x.group===group));
 }
 export function periodOf(date,mode){
