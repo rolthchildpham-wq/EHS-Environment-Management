@@ -376,6 +376,10 @@ export function getOperationalRecords(){
    records.push({date:x.date,kind:x.group==='income'?'revenue':'cost',value:x.quantity,amount:x.quantity,unit:'VND',name:labels[x.name]||x.name||'',code:x.code||'',group:x.group,source:'monthly-master-detail',sourceFile:x.sourceFile||'',sourceSheet:x.sourceSheet||'',sourceRow:x.sourceRow||0,_source:'operations',_id:x.id});
    continue;
   }
+  if(x.kind==='electricity'){
+   records.push({date:x.date,kind:'electricity',value:x.quantity,quantity:x.quantity,unit:x.unit||'kWh',name:x.name||'Điện năng',amount:x.amount??(Number(x.quantity||0)*Number(x.price||0)),price:x.price??null,note:x.note||'',source:'operations',sourceFile:x.sourceFile||'',sourceSheet:x.sourceSheet||'',sourceRow:x.sourceRow||0,_source:'operations',_id:x.id});
+   continue;
+  }
   if(!['waste','water_in','water_out','stock_in','stock_out'].includes(x.kind))continue;
   // For dashboard monthly totals prefer management A.TK over daily A.2 when provided.
   if(['water_in','water_out'].includes(x.kind)&&master.has(x.date.slice(0,7)+'/'+x.kind))continue;
