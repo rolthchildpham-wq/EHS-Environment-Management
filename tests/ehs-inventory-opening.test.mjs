@@ -32,7 +32,7 @@ test('empty inventory catalog auto-loads the official workbook before opening ba
  assert.match(inventory,/async function seedCatalogFromRepository/);
  assert.match(inventory,/EHS-Environment-Management\/main\//);
  assert.match(inventory,/if\(!catalog\.length&&canManageCatalog\)/);
- assert.match(inventory,/inventory_catalog_\+x\.code/);
+ assert.match(inventory,/inventory_catalog_'\+x\.code/);
  assert.match(inventory,/Hãy nhập tồn đầu năm theo số kiểm kê thực tế/);
 });
 test('inventory opening balance list remains available for both groups',()=>{
