@@ -10,8 +10,8 @@ function groupOf(x){
  if(['water_in','water_out','water_cost_month','water_cost_total','water_cost_reference'].includes(k)||(['cost','revenue'].includes(k)&&/water|xlnt|nuoc thai/.test(s)))return 'XLNT';
  if(['green_cost_detail','green_cost_total'].includes(k)||(k==='cost'&&/green|cay xanh/.test(s)))return 'Cây xanh';
  if(['waste','waste_finance_month','waste_detail_reference','scrap_detail_reference'].includes(k))return 'Rác thải';
- if(k==='monthly_master'&&/waste|scrap|rac|industrial|domestic|hazardous/.test(s))return 'Rác thải';
- if(['cost','revenue','monthly_master'].includes(k)&&/waste|rac|scrap|industrial|hazardous|domestic/.test(s))return 'Rác thải';return '';
+ if(k==='monthly_master'&&/waste|rác|scrap|rac|industrial|domestic|hazardous|công nghiệp|nguy hại|sinh hoạt/.test(s))return 'Rác thải';
+ if(['cost','revenue','monthly_master'].includes(k)&&/waste|rác|rac|scrap|industrial|hazardous|domestic|công nghiệp|nguy hại|sinh hoạt/.test(s))return 'Rác thải';return '';
 }
 function financeType(x){
  const k=String(x.kind||''),s=String(x.name||x.nameVi||'').toLowerCase(),g=String(x.group||'').toLowerCase();
