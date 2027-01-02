@@ -76,3 +76,9 @@ test('V3.1 waste donut uses unique palette colors for each category and synchron
  assert.match(app,/borderColor:isDoughnut\?'#ffffff'/);
  assert.match(app,/chart\('categoryChart','doughnut'/);
 });
+
+test('inventory KPI cards stay in one five-column row',()=>{
+ const html=read('public/index.html');
+ assert.match(html,/#invStats\{grid-template-columns:repeat\(5,minmax\(0,1fr\)\)\}/);
+ assert.match(html,/#invStats\{grid-template-columns:repeat\(5,minmax\(132px,1fr\)\);overflow-x:auto\}/);
+});
