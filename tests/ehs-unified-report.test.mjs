@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {normalizeReportRows,buildReportSheets,periodOf} from '../public/ehs-unified-report.js';
 const input=[
  {date:'2026-01-01',kind:'water_in',value:40,unit:'m³',name:'Nước vào'},
@@ -54,4 +55,13 @@ test('manual electricity is classified as XLNT usage and cost',()=>{
  assert.equal(rows[0].unit,'kWh');
  assert.equal(rows[0].cost,28924910);
  assert.equal(rows[0].financialType,'cost');
+});
+
+test('report KPI layout keeps four cards in one desktop row and removes revenue for XLNT and green',()=>{
+ const source=readFileSync(new URL('../public/ehs-unified-report.js',import.meta.url),'utf8');
+ assert.match(source,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)!important/);
+ assert.match(source,/const showRevenue=g==='Rác thải'/);
+ assert.match(source,/showRevenue\?'<div><span>'.*?Doanh thu/s);
+ assert.match(source,/showRevenue\?'<th>'.*?Doanh thu \(VND\)/s);
+ assert.match(source,/i===0&&g==='Rác thải'\?m\.revenue/);
 });
